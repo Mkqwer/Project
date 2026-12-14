@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+    
+<mapper namespace="com.example.semiproject.mapper.BoardMapper">
+	<!-- 게시글 목록 전체 조회 -->
+	<!-- <where> / <if> : MyBatis 동적 SQL태그 
+		 -> keyword 값이 있을 때만 WHERE 절을 자동으로 붙여줌 
+		 -> keyword 가 비어 있으면 WHERE절이 생성되지 않아 전체 게시글 목록 반환
+		 OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+		 ->앞에서 offset개를 건너뛰고, 그 다음 size개만 가져옴 -페지이 사용
+		 - ORDER BY 밑에 작성	 
+	-->
+	<select id="selectAll" resultType="com.example.semiproject.dto.BoardDTO">
+		SELECT b.BOARD_ID,
+			   b.BOARD_TITLE,
+			   b.BOARD_HIT,
+			   b.BOARD_DATE,
+			   m.MEMBER_LOGINID,
+			   (SELECT COUNT(*) FROM BOARD_LIKE l WHERE l.BOARD_ID = b.BOARD_ID) AS LIKE_COUNT
+		FROM BOARD b
+		JOIN MEMBER m ON b.MEMBER_ID = m.MEMBER_ID
+		<where>
+		<!-- keyword가 null이 아니고 빈 문자열도 아닐때만 where절 추가 
+		 '%' #{keyword} || '%'
+		 -> %검색어% 형태로 만들어 LIKE 검색에 사용(앞뒤 어디든 포함되면 검색)
+		 -> || : 연결 연산자
+		 -->
+		<if test="keyword != null and keyword != ''">
+			(b.BOARD_TITLE LIKE '%' || #{keyword} || '%'
+			OR m.MEMBER_LOGINID LIKE '%' || #{keyword} || '%')
+		</if>
+		</where>
+		ORDER BY b.BOARD_ID DESC
+		OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+	</select>
+	
+	<!-- 전체(또는 검색 결과) 게시글 수 => 페이징 계산용 -->
+	<select id="selectCount" resultType="int">
+		SELECT COUNT(*)
+		FROM BOARD b JOIN MEMBER m
+		ON b.MEMBER_ID = m.MEMBER_ID
+		<where>
+			<if test="keyword != null and keyword != ''">
+			(b.BOARD_TITLE LIKE '%' || #{keyword} || '%'
+			OR m.MEMBER_LOGINID LIKE '%' || #{keyword} || '%')
+		</if>
+		</where>
+	</select>
+	
+	<!-- 게시글 상세 조회 -->
+	<select id="selectById" resultType="com.example.semiproject.dto.BoardDTO">
+		SELECT b.BOARD_ID,
+			   b.BOARD_TITLE,
+			   b.BOARD_CONTENT,
+			   b.BOARD_HIT,
+			   b.BOARD_DATE,
+			   b.MEMBER_ID,
+			   m.MEMBER_LOGINID,
+               (SELECT COUNT(*) FROM BOARD_LIKE l WHERE l.BOARD_ID = b.BOARD_ID) AS LIKE_COUNT
+		FROM BOARD b JOIN MEMBER m
+		ON b.MEMBER_ID = m.MEMBER_ID 
+		WHERE b.BOARD_ID = #{boardId}
+	</select>
+	
+	<!-- 조회수 증가 -->
+	<update id="updateHit">
+		UPDATE BOARD
+			SET BOARD_HIT = BOARD_HIT + 1
+		WHERE BOARD_ID = #{boardId}
+	</update>
+	
+	<!-- 게시글 추가 -->
+	<insert id="insertBoard">
+		INSERT INTO BOARD(BOARD_ID, BOARD_TITLE, BOARD_CONTENT, MEMBER_ID)
+			VALUES(SEQ_BOARD.NEXTVAL, #{boardTitle}, #{boardContent}, #{memberId})
+	</insert>
+	
+	<!-- 게시글 수정 : 제목과 내용만 변경 -->
+	<update id="updateBoard">
+		UPDATE BOARD
+			SET BOARD_TITLE = #{boardTitle},
+				BOARD_CONTENT = #{boardContent}
+			WHERE BOARD_ID = #{boardId}
+	</update>
+	
+	<!-- 게시글 삭제 -->
+	<delete id="deleteBoard">
+		DELETE FROM BOARD
+			WHERE BOARD_ID = #{boardId}
+	</delete>
+	
+	<!-- 최신글 -->
+	<select id="selectNew" resultType="com.example.semiproject.dto.BoardDTO">
+		SELECT b.BOARD_ID,
+			   b.BOARD_TITLE,
+			   b.BOARD_HIT,
+			   b.BOARD_DATE,
+			   m.MEMBER_LOGINID,
+			   (SELECT COUNT(*) FROM BOARD_LIKE l WHERE l.BOARD_ID = b.BOARD_ID) AS LIKE_COUNT
+		FROM BOARD b JOIN MEMBER m
+		ON b.MEMBER_ID = m.MEMBER_ID
+		ORDER BY b.BOARD_ID DESC
+		FETCH FIRST #{limit} ROWS ONLY
+	</select>
+	
+	<!-- 인기글 -->
+	<select id="selectPopular" resultType="com.example.semiproject.dto.BoardDTO">
+		SELECT b.BOARD_ID,
+			   b.BOARD_TITLE,
+			   b.BOARD_HIT,
+			   b.BOARD_DATE,
+			   m.MEMBER_LOGINID,
+			   (SELECT COUNT(*) FROM BOARD_LIKE l WHERE l.BOARD_ID = b.BOARD_ID) AS LIKE_COUNT
+		FROM BOARD b JOIN MEMBER m
+		ON b.MEMBER_id = m.MEMBER_ID
+		ORDER BY LIKE_COUNT DESC, b.BOARD_HIT DESC, b.BOARD_ID DESC
+		FETCH FIRST #{limit} ROWS ONLY
+	</select>
+	
+	<!-- 마이페이지 - 내가 쓴 게시글 -->
+	<select id="selectByMemberId" resultType="com.example.semiproject.dto.BoardDTO">
+        SELECT b.BOARD_ID,
+               b.BOARD_TITLE,
+               b.BOARD_HIT,
+               b.BOARD_DATE,
+               (SELECT COUNT(*) FROM BOARD_LIKE l WHERE l.BOARD_ID = b.BOARD_ID) AS LIKE_COUNT
+        FROM BOARD b
+        WHERE b.MEMBER_ID = #{memberId}
+        ORDER BY b.BOARD_ID DESC
+    </select>
+	
+		<!-- 마이페이지 - 내가 쓴 게시글 (한 페이지 분량)
+	     OFFSET n ROWS          : 앞에서 n개 건너뛰기 (1페이지 0, 2페이지 10)
+	     FETCH NEXT m ROWS ONLY : 그다음 m개만 가져오기 (10개)
+	     TO_CHAR(..., 'YYYY-MM-DD') : 날짜를 "2026-12-08" 모양 글자로 -->
+	<select id="selectMyBoardPage" resultType="com.example.semiproject.dto.BoardDTO">
+		SELECT b.BOARD_ID,
+			   b.BOARD_TITLE,
+			   b.BOARD_HIT,
+			   TO_CHAR(b.BOARD_DATE, 'YYYY-MM-DD') AS BOARD_DATE,
+			   (SELECT COUNT(*) FROM BOARD_LIKE l WHERE l.BOARD_ID = b.BOARD_ID) AS LIKE_COUNT
+		FROM BOARD b
+		WHERE b.MEMBER_ID = #{memberId}
+		ORDER BY b.BOARD_ID DESC
+		OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+	</select>
+
+	<!-- 마이페이지 - 내가 쓴 게시글 전체 개수 (전체 페이지 수 계산용) -->
+	<select id="selectMyBoardCount" resultType="int">
+		SELECT COUNT(*)
+		FROM BOARD
+		WHERE MEMBER_ID = #{memberId}
+	</select>
+	
+	
+</mapper>

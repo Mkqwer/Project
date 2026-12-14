@@ -1,0 +1,125 @@
+/* ══════════════════════════════════════════
+   common.css — 모든 페이지 공통 스타일
+   nav-bar, 버튼, body 등 공유 요소
+   ★ 색은 전부 아래 :root 변수로 관리 (main.html 과 같은 네이버 느낌 색)
+   ══════════════════════════════════════════ */
+
+/* ── 색상 변수 ─────────────────────────────
+   - 모든 CSS 파일이 common.css 를 먼저 불러오므로
+     여기서 정한 변수를 다른 CSS 에서도 var(--이름) 으로 쓸 수 있음
+   - --green 한 줄만 바꾸면 사이트 전체 강조색이 바뀜 */
+:root {
+    --green: #03c75a;        /* 메인 강조색 (버튼, 현재 페이지, 링크) */
+    --green-dark: #02a84c;   /* 마우스 올렸을 때 조금 진한 초록 */
+    --green-soft: #e8f9ef;   /* 연한 초록 배경 (배지, 강조 줄) */
+    --red: #f04452;          /* 삭제 / 좋아요 / 오류 */
+    --red-soft: #fff3f4;     /* 연한 빨강 배경 */
+    --ink: #1e1e23;          /* 기본 글자 (완전 검정보다 부드러움) */
+    --gray-1: #505055;       /* 보조 글자 */
+    --gray-2: #929294;       /* 흐린 글자 (날짜, 안내) */
+    --line: #ebebeb;         /* 테두리 / 구분선 */
+    --line-2: #f2f2f2;       /* 더 옅은 구분선 (목록 줄 사이) */
+    --input: #dcdee1;        /* 입력칸 테두리 */
+    --page: #f5f6f7;         /* 페이지 바탕 (연회색 → 흰 카드가 떠 보임) */
+    --hover: #f7f8f9;        /* 마우스 올린 줄/버튼 배경 */
+}
+
+/* ── 리셋 ──────────────────────────────── */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background-color: var(--page);   /* 연회색 바탕 */
+    color: var(--ink);               /* 기본 글자색 */
+    font-size: 14px;
+}
+
+/* ── 네비게이션 바 ─────────────────────── */
+/* 흰 배경 + 아래 얇은 회색 선 */
+.nav-bar {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--line);
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+}
+
+/* 사이트 제목 */
+.nav-title {
+    font-size: 17px;
+    font-weight: bold;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+/* 오른쪽 로그인 영역 */
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gray-1);    /* "님 환영합니다" 텍스트 색상 */
+    font-size: 13px;
+}
+
+.nav-links a {
+    color: var(--gray-1);
+    text-decoration: none;
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+.nav-links a:hover { color: var(--green); }   /* 마우스 올리면 초록 */
+
+.nav-links .nav-name {
+    color: var(--green);     /* 로그인한 사용자 이름 — 초록으로 구분 */
+    font-size: 13px;
+    font-weight: bold;
+}
+
+/* ── 버튼 ──────────────────────────────── */
+/* 기본 버튼 : 흰 바탕 + 옅은 회색 테두리 */
+.btn {
+    display: inline-block;
+    padding: 7px 16px;
+    font-size: 14px;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid var(--input);
+    border-radius: 6px;
+    background-color: #ffffff;
+    color: var(--gray-1);
+}
+
+.btn:hover { background-color: var(--hover); }
+
+/* 주요 동작 (등록, 로그인, 가입) : 초록 */
+.btn-primary { background-color: var(--green); color: #ffffff; border-color: var(--green); }
+.btn-primary:hover { background-color: var(--green-dark); border-color: var(--green-dark); }
+
+/* 보조 동작 (취소, 수정, 검색) : 흰 바탕 + 진한 글자
+   (예전 회색 꽉 찬 버튼은 어두워 보여서 밝게 바꿈) */
+.btn-secondary { background-color: #ffffff; color: var(--ink); border-color: var(--input); }
+.btn-secondary:hover { background-color: var(--hover); }
+
+/* 삭제 : 빨간 글씨 + 연한 빨강 테두리 (꽉 찬 빨강보다 덜 자극적) */
+.btn-danger { background-color: #ffffff; color: var(--red); border-color: #ffd0d4; }
+.btn-danger:hover { background-color: var(--red-soft); }
+
+.btn-sm { padding: 3px 8px; font-size: 12px; }
+
+/* ── 왼쪽 묶음 (제목 + 메뉴) ───────────── */
+.nav-left { display: flex; align-items: center; gap: 28px; }
+
+/* 메뉴 : 홈 / 게시판 / 미니게임 / 마이페이지 */
+.nav-menu { display: flex; align-items: center; gap: 4px; }
+.nav-menu a {
+    color: var(--gray-1);
+    text-decoration: none;
+    font-size: 14px;
+    padding: 6px 10px;
+    border-radius: 4px;
+}
+.nav-menu a:hover { color: var(--ink); background: var(--hover); }

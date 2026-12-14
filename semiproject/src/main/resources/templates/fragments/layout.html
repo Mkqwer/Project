@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- =====================================================
+     공통 네비게이션 바
+     - th:fragment="nav" : 이 태그에 "nav"라는 이름을 붙임
+     - 다른 화면에서 <nav th:replace="~{fragments/layout :: nav}"></nav> 라고 쓰면
+       그 자리가 아래 <nav class="nav-bar"> ... </nav> 전체로 바뀜
+     - ★ 이 줄이 없으면 Thymeleaf가 이름 대신 <nav> 태그를 찾아서
+       아래의 메뉴(nav-menu)만 끼워 넣음 → 메뉴 세 개만 덩그러니 보이던 원인
+     ===================================================== -->
+<nav class="nav-bar" th:fragment="nav">
+
+    <!-- ===== 왼쪽 : 사이트 제목 + 메뉴 ===== -->
+    <div class="nav-left">
+        <!-- 제목 : 누르면 메인으로 -->
+        <a class="nav-title" th:href="@{/main}">개인 프로젝트 화면</a>
+
+        <!-- 메뉴 : 모든 화면에서 이동할 수 있도록 -->
+        <div class="nav-menu">
+            <a th:href="@{/main}">홈</a>
+            <a th:href="@{/board/list}">게시판</a>
+            <a th:href="@{/game}">미니게임</a>
+            <!-- 마이페이지는 로그인했을 때만 표시 -->
+            <a th:if="${session.loginMember != null}" th:href="@{/mypage}">마이페이지</a>
+        </div>
+    </div>
+
+    <!-- ===== 오른쪽 : 로그인 / 회원가입 영역 ===== -->
+    <div class="nav-links">
+        <!-- 로그인 상태일 때 : session에 loginMember가 있으면 -->
+        <th:block th:if="${session.loginMember != null}">
+            <span class="nav-name" th:text="${session.loginMember.memberName}"></span>님 환영합니다
+            <a th:href="@{/member/logout}">로그아웃</a>
+        </th:block>
+
+        <!-- 비로그인 상태일 때 : th:unless = 조건을 만족하지 않을 때 실행 -->
+        <th:block th:unless="${session.loginMember != null}">
+            <a th:href="@{/member/login}">로그인</a>
+            <a th:href="@{/member/join}">회원가입</a>
+        </th:block>
+    </div>
+</nav>
+
+</body>
+</html>

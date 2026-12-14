@@ -1,0 +1,52 @@
+/* ══════════════════════════════════════════
+   board-update.css — 게시글 수정 전용 스타일
+   공통 스타일과 색 변수(--green 등)는 common.css 에서 로드
+   ══════════════════════════════════════════ */
+
+/* ── 컨테이너 : 흰 카드 + 옅은 테두리 ──── */
+.container {
+    width: 900px;
+    margin: 36px auto;
+    background-color: #ffffff;
+    padding: 30px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+h2 { font-size: 20px; margin-bottom: 18px; }
+
+/* ── 입력 폼 ───────────────────────────── */
+.write-form .form-group { margin-bottom: 16px; }
+
+.write-form label {
+    display: block;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--gray-1);
+    margin-bottom: 6px;
+}
+
+.write-form input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    border: 1px solid var(--input);
+    border-radius: 6px;
+}
+
+.write-form textarea {
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    border: 1px solid var(--input);
+    border-radius: 6px;
+    resize: vertical;
+}
+
+/* 입력 중인 칸 : 초록 테두리 */
+.write-form input[type="text"]:focus,
+.write-form textarea:focus { outline: none; border-color: var(--green); }
+
+.form-actions { margin-top: 10px; display: flex; gap: 8px; }

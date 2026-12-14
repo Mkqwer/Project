@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>세미 프로젝트 게시판 - 목록</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/board-list.css}">
+</head>
+<body>
+
+<!--
+	th:replace="~{fragments/layout :: nav}"
+	문법 : ~{파일경로 :: fragment 이름}
+	-> templates/fragments/layout.html 의 nav fragment를 이 자리에 통째로 삽입
+	-> 이 <nav> 태그 자체가 layout.html의 nav-bar 전체로 교체됨 	
+-->
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<div class="container">
+
+    <!-- ===== 글쓰기 버튼 (로그인 상태에서만 표시) ===== -->
+	<!-- -> 세션에 loginMember가 있을 때만 표시 -->
+    <div class="write-btn-area" th:if="${session.loginMember != null}">
+        <a th:href="@{/board/write}" class="btn btn-primary">게시글 쓰기</a>
+    </div>
+
+    <!-- ===== 검색 폼 ===== -->
+    <form class="search-form" th:action="@{/board/list}" method="get">
+        <input type="text" placeholder="제목 또는 작성자 검색" 
+		 th:value="${keyword}"
+		 name="keyword">
+        <button type="submit" class="btn btn-secondary">검색</button>
+        <!-- 검색 중일 때만 전체보기 버튼 표시 -->
+		<a th:if="${keyword != null and keyword !=''}" 
+		   th:href="@{/board/list}" class="btn">전체보기></a>
+        <!-- <a href="01_list.html" class="btn">전체보기</a> -->
+    </form>
+	
+	<p class="search-keyword"
+	   th:if="${keyword != null and keyword !=''}">
+		'<strong th:text="${keyword}"></strong>' 검색 결과
+	</p>
+
+    <!-- 검색 결과 안내 (검색 중일 때만 표시) -->
+    <!-- <p class="search-keyword">'Spring' 검색 결과</p> -->
+
+    <!-- ===== 게시글 목록 테이블 ===== -->
+    <table class="board-table">
+        <thead>
+            <tr>
+                <th style="width:70px">번호</th>
+                <th>제목</th>
+                <th style="width:100px">작성자</th>
+                <th style="width:120px">날짜</th>
+                <th style="width:70px">조회수</th>
+                <th style="width:70px">좋아요</th>				
+            </tr>
+        </thead>
+        <tbody>
+			<!-- 게시글이 없을 때 -->
+			<tr th:if="${#lists.isEmpty(boardList)}">
+				<td colspan="5" class="no-data">등록된 게시글이 없습니다.</td>
+			</tr>
+			<!-- 게시글 목록 -->
+			<!-- boardList의 각 항목이 board(BoardDTO)변수에 담겨 반복 출력 -->
+            <tr th:each="board : ${boardList}">
+                <td th:text="${board.boardId}"></td>
+                <td>
+					<!-- @{경로(변수=값)} - URL에 변수를 넣는 Thymeleaf 문법 
+						board.boardId 가 5이면 -> /board/detail/5
+					-->
+					<a th:href="@{/board/detail/{id}(id=${board.boardId})}"
+					   th:text="${board.boardTitle}"></a>
+				</td>
+                <td th:text="${board.memberLoginId}"></td>
+                <td th:text="${board.boardDate}"></td>
+                <td th:text="${board.boardHit}"></td>
+				<td class="like-cell" th:text="|♥ ${board.likeCount}|"></td>
+            </tr>
+            
+        </tbody>
+    </table>
+
+    <!-- ===== 페이징 ===== -->
+	<!-- #numbers.sequence(1, totalPages) - 1 ~ totalPages 숫자 목록 생성 -->
+    <div class="pagination">
+		<!-- 현재 페이지의 이전 페이지로 이동 -->
+        <a th:href="@{/board/list(keyword=${keyword}, page=${currentPage-1})}"
+		   th:if="${currentPage > 1}">
+			◀ 이전
+		</a>
+		
+      	<a th:each="i : ${#numbers.sequence(1, totalPages)}"
+		   th:href="@{/board/list(keyword=${keyword}, page=${i})}"
+		   th:text="${i}"
+		   th:class="${i==currentPage}? 'active' : ''">
+			
+		</a>
+        <a th:href="@{/board/list(keyword=${keyword}, page=${currentPage+1})}"
+		   th:if="${currentPage < totalPages}">
+			다음 ▶
+		</a>
+    </div>
+	
+	<a class="back-main" th:href="@{/}">← 메인 화면으로</a>
+	
+</div>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>숫자 맞추기</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/game.css}">
+</head>
+<!-- data-login: JS에서 로그인 여부 확인용 -->
+<body th:attr="data-login=${session.loginMember != null}">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<div class="game-wrap">
+    <div class="game-top">
+        <div>
+            <h2>🔢 숫자 맞추기</h2>
+            <p class="game-desc">1~100 사이의 숫자를 맞혀 보세요. 시도 횟수가 적을수록 좋은 기록!</p>
+        </div>
+        <div class="my-best" th:if="${session.loginMember != null}">
+            내 최고 기록: <b id="my-best" th:text="${myBest != null ? myBest : '-'}">-</b> 회
+        </div>
+    </div>
+
+    <div class="number-box">
+        <input type="number" id="guess-input" min="1" max="100" placeholder="숫자">
+        <button type="button" class="btn-game" id="btn-guess">확인</button>
+
+        <div class="hint" id="hint"></div>
+        <div>시도 횟수: <b id="try-count">0</b></div>
+
+        <ul class="history" id="history"></ul>
+
+        <button type="button" class="btn-game line" id="btn-restart" style="margin-top:16px" hidden>다시 하기</button>
+    </div>
+
+    <div class="save-box" id="save-box" hidden>
+        <button type="button" class="btn-game" id="btn-save">기록 저장</button>
+        <div class="save-msg" id="save-msg"></div>
+    </div>
+
+    <p style="margin-top:20px"><a th:href="@{/game}">← 미니게임 목록</a> · <a th:href="@{/game/rank(type='number')}">랭킹 보기</a></p>
+</div>
+
+<script th:src="@{/js/game-common.js}"></script>
+<script th:src="@{/js/number.js}"></script>
+</body>
+</html>

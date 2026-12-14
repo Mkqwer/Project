@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<!-- 휴대폰에서 화면 폭에 맞춰 보이게 하는 설정 (없으면 PC 화면이 축소돼서 보임) -->
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>개인 프로젝트</title>
+
+	<!-- 글꼴 : Pretendard (네이버 게임처럼 깔끔한 고딕). 인터넷이 안 되면 맑은 고딕으로 대신 표시됨 -->
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+	<!-- 프로젝트 공통 CSS (기존 파일 그대로 사용) -->
+	<link rel="stylesheet" th:href="@{/css/common.css}">
+
+	<style>
+		/* =========================================================
+		   0. 색상 / 크기 변수
+		   - 같은 색을 여러 곳에서 쓰기 때문에 여기 모아 둠
+		   - --green 한 줄만 바꾸면 버튼, 탭, 순위 숫자 색이 한 번에 바뀜
+		   ========================================================= */
+		:root {
+			--green: #03c75a;        /* 메인 강조색 (네이버 계열 초록) */
+			--green-dark: #02a84c;   /* 버튼에 마우스 올렸을 때 */
+			--green-soft: #e8f9ef;   /* 연한 초록 배경 (순위 알약 등) */
+			--ink: #1e1e23;          /* 기본 글자색 (완전 검정보다 부드러움) */
+			--gray-1: #505055;       /* 보조 글자 */
+			--gray-2: #929294;       /* 날짜, 조회수 같은 흐린 글자 */
+			--line: #ebebeb;         /* 구분선 / 카드 테두리 */
+			--page: #f5f6f7;         /* 페이지 배경 (연회색 → 흰 카드가 떠 보임) */
+			--card: #ffffff;
+			--radius: 12px;          /* 카드 모서리 둥글기 */
+			--width: 1180px;         /* 본문 최대 폭 */
+		}
+
+		/* 페이지 기본 글꼴 / 배경 */
+		body {
+			margin: 0;
+			font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+			background: var(--page);
+			color: var(--ink);
+			font-size: 15px;
+			letter-spacing: -0.2px;          /* 한글을 살짝 좁혀서 단단해 보이게 */
+			-webkit-font-smoothing: antialiased;
+		}
+
+		/* 링크 밑줄/파란색 제거 → 글자색을 부모에게서 물려받음 */
+		a {
+			color: inherit;
+			text-decoration: none;
+		}
+
+		/* 가운데 정렬용 공통 틀 : 화면이 넓어도 1180px 이상 늘어나지 않음 */
+		.inner {
+			max-width: var(--width);
+			margin: 0 auto;
+			padding: 0 20px;
+		}
+
+		/* =========================================================
+		   1. 헤더 (로고 / 검색창 / 로그인)
+		   - 네이버 게임 상단처럼 흰 배경 한 줄에 로고-검색-로그인
+		   ========================================================= */
+		.header {
+			background: #fff;
+		}
+
+		.header .inner {
+			height: 72px;
+			display: flex;
+			align-items: center;
+			gap: 24px;
+		}
+
+		/* 로고 : 초록 네모 아이콘 + 굵은 글자 */
+		.logo {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			font-size: 22px;
+			font-weight: 800;
+			white-space: nowrap;          /* 로고가 두 줄로 꺾이지 않게 */
+		}
+
+		.logo-mark {
+			width: 30px;
+			height: 30px;
+			border-radius: 8px;
+			background: var(--green);
+			color: #fff;
+			display: grid;
+			place-items: center;          /* 아이콘을 정중앙에 */
+			font-size: 16px;
+		}
+
+		.logo em {
+			font-style: normal;
+			color: var(--green);
+		}
+
+		/* 검색창 : 둥근 테두리 + 돋보기 버튼 */
+		.search {
+			flex: 1;                      /* 남는 가로 공간을 검색창이 차지 */
+			max-width: 440px;
+			margin: 0 auto;               /* 가운데 쪽으로 */
+			display: flex;
+			align-items: center;
+			height: 44px;
+			padding: 0 6px 0 18px;
+			border: 2px solid var(--green);
+			border-radius: 999px;
+			background: #fff;
+		}
+
+		.search input {
+			flex: 1;
+			min-width: 0;                 /* 좁은 화면에서 입력칸이 넘치지 않게 */
+			border: none;
+			outline: none;
+			font: inherit;
+			background: transparent;
+		}
+
+		.search button {
+			width: 34px;
+			height: 34px;
+			border: none;
+			border-radius: 50%;
+			background: var(--green);
+			color: #fff;
+			font-size: 15px;
+			cursor: pointer;
+		}
+
+		/* 오른쪽 로그인 영역 */
+		.header-user {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			font-size: 14px;
+			color: var(--gray-1);
+			white-space: nowrap;
+		}
+
+		.header-user b {
+			color: var(--ink);
+		}
+
+		/* 작은 초록 버튼 (헤더 로그인) */
+		.btn-sm {
+			padding: 8px 16px;
+			border-radius: 8px;
+			background: var(--green);
+			color: #fff;
+			font-weight: 700;
+		}
+
+		.btn-sm.line {
+			/* 테두리만 있는 버전 (로그아웃) */
+			background: #fff;
+			color: var(--gray-1);
+			border: 1px solid var(--line);
+		}
+
+		/* =========================================================
+		   2. 탭 메뉴 (홈 / 게시글 / 미니게임 / 랭킹 / 마이페이지)
+		   - 네이버 게임처럼 글자 탭 + 선택된 탭 아래 검은 밑줄
+		   ========================================================= */
+		.tabs {
+			background: #fff;
+			border-bottom: 1px solid var(--line);
+			position: sticky;             /* 스크롤해도 위에 붙어 있음 */
+			top: 0;
+			z-index: 10;
+		}
+
+		.tabs .inner {
+			display: flex;
+			gap: 4px;
+			overflow-x: auto;             /* 휴대폰에서 메뉴가 넘치면 옆으로 밀기 */
+			scrollbar-width: none;        /* 스크롤바 숨김 (파이어폭스) */
+		}
+
+		.tabs .inner::-webkit-scrollbar {
+			display: none;                /* 스크롤바 숨김 (크롬) */
+		}
+
+		.tabs a {
+			position: relative;
+			padding: 15px 14px;
+			font-size: 16px;
+			font-weight: 600;
+			color: var(--gray-1);
+			white-space: nowrap;
+		}
+
+		.tabs a:hover {
+			color: var(--ink);
+		}
+
+		/* 현재 페이지 탭 : 굵은 검정 글자 + 아래 3px 밑줄 */
+		.tabs a.on {
+			color: var(--ink);
+			font-weight: 800;
+		}
+
+		.tabs a.on::after {
+			content: '';
+			position: absolute;
+			left: 14px;
+			right: 14px;
+			bottom: 0;
+			height: 3px;
+			background: var(--ink);
+			border-radius: 3px 3px 0 0;
+		}
+
+		/* =========================================================
+		   3. 본문 2단 배치
+		   - 왼쪽(넓은 칸) : 화제의 글 / 최신글·인기글 / 랭킹
+		   - 오른쪽(300px) : 로그인 박스 / 내 게임 점수 / 바로가기
+		   - 네이버 메인처럼 "오른쪽 로그인 박스" 구조
+		   ========================================================= */
+		.layout {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 300px;   /* minmax(0,…) : 긴 제목 때문에 칸이 늘어나는 것 방지 */
+			gap: 24px;
+			padding-top: 24px;
+			padding-bottom: 48px;
+			align-items: start;
+		}
+
+		.col {
+			display: flex;
+			flex-direction: column;
+			gap: 24px;                    /* 카드 사이 간격 */
+			min-width: 0;
+		}
+
+		/* 최신글 / 인기글처럼 카드 두 개를 나란히 놓는 줄 */
+		.two {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 24px;
+		}
+
+		/* 공통 카드 : 흰 배경 + 얇은 테두리 + 둥근 모서리 (네이버 스타일은 그림자보다 테두리) */
+		.card {
+			background: var(--card);
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			padding: 20px 22px;
+			min-width: 0;
+		}
+
+		/* 카드 제목 줄 : 왼쪽 제목, 오른쪽 "더보기 ›" */
+		.card-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			margin-bottom: 8px;
+		}
+
+		.card-title {
+			margin: 0;
+			font-size: 18px;
+			font-weight: 800;
+			white-space: nowrap;
+		}
+
+		.more {
+			font-size: 13px;
+			color: var(--gray-2);
+			white-space: nowrap;
+		}
+
+		.more:hover {
+			color: var(--green);
+		}
+
+		/* =========================================================
+		   4. 화제의 글 배너
+		   - 네이버 게임 메인의 큰 배너 자리
+		   - 왼쪽 글자, 오른쪽 장식 그림(CSS로 그린 블록)
+		   ========================================================= */
+		.hot {
+			position: relative;
+			overflow: hidden;             /* 장식이 배너 밖으로 삐져나가지 않게 */
+			min-height: 240px;
+			padding: 32px 36px;
+			border-radius: var(--radius);
+			color: #fff;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;    /* 글자를 배너 아래쪽에 붙임 */
+			/* 초록 → 청록 그라데이션 + 오른쪽 위 밝은 빛 */
+			background:
+				radial-gradient(circle at 85% 20%, rgba(255, 255, 255, .25), transparent 40%),
+				linear-gradient(120deg, #0a8f6a 0%, #03c75a 55%, #4fd6a8 100%);
+		}
+
+		/* 배너 글자를 장식보다 위에 올리기 */
+		.hot>* {
+			position: relative;
+			z-index: 1;
+		}
+
+		.hot-badge {
+			align-self: flex-start;       /* 배지가 가로로 꽉 차지 않게 */
+			padding: 5px 12px;
+			border-radius: 999px;
+			background: rgba(0, 0, 0, .25);
+			font-size: 13px;
+			font-weight: 700;
+		}
+
+		.hot-title {
+			margin: 14px 0 8px;
+			max-width: 70%;               /* 오른쪽 장식과 겹치지 않게 */
+			font-size: 30px;
+			font-weight: 800;
+			line-height: 1.3;
+			word-break: keep-all;         /* 한글 단어 중간에서 줄바꿈 안 함 */
+			overflow-wrap: anywhere;      /* 띄어쓰기 없는 긴 제목은 어쩔 수 없이 줄바꿈 */
+		}
+
+		.hot-meta {
+			font-size: 14px;
+			opacity: .9;
+		}
+
+		.hot-btn {
+			align-self: flex-start;
+			margin-top: 18px;
+			padding: 10px 20px;
+			border-radius: 999px;
+			background: #fff;
+			color: #058c45;
+			font-weight: 800;
+			font-size: 14px;
+			transition: transform .15s;
+		}
+
+		.hot-btn:hover {
+			transform: translateX(3px);   /* 마우스 올리면 오른쪽으로 살짝 */
+		}
+
+		/* 오른쪽 장식 : 테트리스 블록 모양을 CSS 네모로 그림 (이미지 파일 필요 없음) */
+		.hot-deco {
+			position: absolute;
+			right: 36px;
+			top: 50%;
+			transform: translateY(-50%) rotate(-12deg);
+			display: grid;
+			grid-template-columns: repeat(3, 44px);
+			gap: 6px;
+			z-index: 0;
+		}
+
+		.hot-deco i {
+			width: 44px;
+			height: 44px;
+			border-radius: 8px;
+			background: rgba(255, 255, 255, .85);
+			box-shadow: inset -4px -4px 0 rgba(0, 0, 0, .12);   /* 블록 입체감 */
+		}
+
+		/* 빈 칸은 투명하게 → T자 블록 모양이 됨 */
+		.hot-deco i.x {
+			background: transparent;
+			box-shadow: none;
+		}
+
+		/* =========================================================
+		   5. 게시글 목록 (최신글 / 인기글 공통)
+		   ========================================================= */
+		.list {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.list li {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			padding: 12px 0;
+			border-bottom: 1px solid #f2f2f2;
+			min-width: 0;
+		}
+
+		.list li:last-child {
+			border-bottom: none;
+		}
+
+		/* 제목 : 길면 … 으로 자름 (한 줄 유지) */
+		.list .ttl {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.list a.ttl:hover {
+			text-decoration: underline;
+		}
+
+		/* 오른쪽 작은 회색 정보 (작성자, 날짜, 조회수) */
+		.list .meta {
+			flex: none;
+			font-size: 13px;
+			color: var(--gray-2);
+			white-space: nowrap;
+		}
+
+		/* 인기글 왼쪽 순위 숫자 : 1~3위는 초록, 나머지는 회색 (네이버 실시간 순위 느낌) */
+		.num {
+			flex: none;
+			width: 18px;
+			font-weight: 800;
+			font-style: italic;
+			color: var(--gray-2);
+			text-align: center;
+		}
+
+		.num.top {
+			color: var(--green);
+		}
+
+		/* 하트 + 좋아요 수 */
+		.heart {
+			flex: none;
+			font-size: 13px;
+			color: #f04452;
+			font-weight: 700;
+		}
+
+		/* 목록이 비었을 때 안내 문구 */
+		.empty {
+			margin: 0;
+			padding: 36px 0;
+			text-align: center;
+			color: var(--gray-2);
+			line-height: 1.7;
+			font-size: 14px;
+		}
+
+		.empty a {
+			color: var(--green);
+			font-weight: 700;
+		}
+
+		/* =========================================================
+		   6. 랭킹 (게임 탭 + 20초마다 자동 전환)
+		   ========================================================= */
+		/* 게임 선택 탭 : 둥근 알약 버튼 */
+		.game-tabs {
+			display: flex;
+			flex-wrap: wrap;              /* 좁으면 다음 줄로 */
+			gap: 6px;
+			margin: 4px 0 8px;
+		}
+
+		.game-tab {
+			padding: 7px 14px;
+			border: 1px solid var(--line);
+			border-radius: 999px;
+			background: #fff;
+			color: var(--gray-1);
+			font: inherit;
+			font-size: 14px;
+			font-weight: 600;
+			cursor: pointer;
+		}
+
+		/* 선택된 탭 : 검정 배경 흰 글자 (네이버 필터 칩 모양) */
+		.game-tab.on {
+			background: var(--ink);
+			border-color: var(--ink);
+			color: #fff;
+		}
+
+		/* 게임별 순위 목록 : 선택된 것(.on)만 보임 */
+		.rank-slide {
+			display: none;
+		}
+
+		.rank-slide.on {
+			display: block;
+			animation: fade .35s ease;    /* 바뀔 때 살짝 떠오르는 효과 */
+		}
+
+		@keyframes fade {
+			from {
+				opacity: 0;
+				transform: translateY(4px);
+			}
+
+			to {
+				opacity: 1;
+				transform: none;
+			}
+		}
+
+		/* 순위 목록은 2열로 (1~3위 왼쪽, 4~5위 오른쪽) → 가로로 넓은 칸을 꽉 채움 */
+		.rank-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			column-gap: 32px;
+			grid-auto-flow: column;       /* 위→아래로 먼저 채우고 다음 열로 */
+			grid-template-rows: repeat(3, auto);
+		}
+
+		.rank-grid li {
+			border-bottom: 1px solid #f2f2f2;
+		}
+
+		/* 아바타 동그라미 (아이디 첫 글자) */
+		.mini-avatar {
+			flex: none;
+			width: 30px;
+			height: 30px;
+			border-radius: 50%;
+			display: grid;
+			place-items: center;
+			background: #eef0f2;
+			color: var(--gray-1);
+			font-size: 13px;
+			font-weight: 700;
+		}
+
+		.score {
+			flex: none;
+			font-weight: 800;
+			white-space: nowrap;
+		}
+
+		/* =========================================================
+		   7. 오른쪽 : 로그인 박스
+		   - 네이버 메인 오른쪽 위 로그인 박스 모양
+		   ========================================================= */
+		.login-box {
+			text-align: center;
+		}
+
+		.login-box p {
+			margin: 0 0 14px;
+			font-size: 13px;
+			color: var(--gray-1);
+			line-height: 1.6;
+		}
+
+		/* 큰 초록 로그인 버튼 */
+		.btn-login {
+			display: block;
+			padding: 14px 0;
+			border-radius: 8px;
+			background: var(--green);
+			color: #fff;
+			font-size: 16px;
+			font-weight: 800;
+			transition: background .15s;
+		}
+
+		.btn-login:hover {
+			background: var(--green-dark);
+		}
+
+		.login-sub {
+			display: flex;
+			justify-content: center;
+			gap: 14px;
+			margin-top: 12px;
+			font-size: 13px;
+			color: var(--gray-2);
+		}
+
+		.login-sub a:hover {
+			color: var(--ink);
+		}
+
+		/* 로그인 후 : 프로필 한 줄 */
+		.profile {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			text-align: left;
+			margin-bottom: 14px;
+		}
+
+		.avatar {
+			flex: none;
+			width: 52px;
+			height: 52px;
+			border-radius: 50%;
+			display: grid;
+			place-items: center;
+			background: var(--green);
+			color: #fff;
+			font-size: 22px;
+			font-weight: 800;
+		}
+
+		.profile b {
+			display: block;
+			font-size: 16px;
+		}
+
+		.profile span {
+			font-size: 13px;
+			color: var(--gray-2);
+		}
+
+		/* 로그인 후 버튼 두 개 나란히 */
+		.btn-row {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 8px;
+		}
+
+		.btn-row a {
+			padding: 10px 0;
+			border: 1px solid var(--line);
+			border-radius: 8px;
+			font-size: 14px;
+			font-weight: 600;
+			text-align: center;
+		}
+
+		.btn-row a:hover {
+			background: #f7f7f7;
+		}
+
+		/* 내 게임 점수 : 순위 알약 */
+		.rank-pill {
+			flex: none;
+			padding: 3px 9px;
+			border-radius: 999px;
+			background: var(--green-soft);
+			color: var(--green-dark);
+			font-size: 12px;
+			font-weight: 800;
+		}
+
+		.game-name {
+			flex: none;
+			font-size: 13px;
+			font-weight: 700;
+			color: var(--gray-1);
+			min-width: 82px;
+		}
+
+		/* 바로가기 버튼 (아이콘 + 글자) */
+		.shortcut {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 8px;
+		}
+
+		.shortcut a {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 6px;
+			padding: 14px 0;
+			border-radius: 10px;
+			background: #f7f8f9;
+			font-size: 13px;
+			font-weight: 600;
+			transition: background .15s;
+		}
+
+		.shortcut a:hover {
+			background: var(--green-soft);
+		}
+
+		.shortcut span {
+			font-size: 22px;
+		}
+
+		/* =========================================================
+		   8. 미니게임 바로가기 (아래쪽 가로 전체)
+		   - 네이버 게임의 "게임 카드" : 위쪽 큰 그림 + 아래 이름/설명
+		   ========================================================= */
+		.games-sec {
+			padding-bottom: 56px;
+		}
+
+		.sec-title {
+			margin: 0 0 14px;
+			font-size: 20px;
+			font-weight: 800;
+		}
+
+		.game-cards {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 20px;
+		}
+
+		.game-card {
+			background: #fff;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			overflow: hidden;             /* 위쪽 그림이 둥근 모서리를 따라 잘리게 */
+			transition: transform .2s, box-shadow .2s;
+		}
+
+		.game-card:hover {
+			transform: translateY(-4px);
+			box-shadow: 0 10px 24px rgba(0, 0, 0, .08);
+		}
+
+		/* 카드 위쪽 그림 자리 : 나중에 실제 게임 캡처 이미지로 바꾸기 쉽게 따로 둠 */
+		.thumb {
+			height: 150px;
+			display: grid;
+			place-items: center;
+			font-size: 64px;
+		}
+
+		.thumb.t-number {
+			background: linear-gradient(135deg, #6a8dff, #8e6bff);
+		}
+
+		.thumb.t-reaction {
+			background: linear-gradient(135deg, #ffb340, #ff6f61);
+		}
+
+		.thumb.t-tetris {
+			background: linear-gradient(135deg, #20c997, #0ca678);
+		}
+
+		.game-card:hover .thumb span {
+			transform: scale(1.1);
+		}
+
+		.thumb span {
+			transition: transform .2s;
+		}
+
+		.game-info {
+			padding: 16px 18px 18px;
+		}
+
+		.game-info h3 {
+			margin: 0 0 6px;
+			font-size: 17px;
+			font-weight: 800;
+		}
+
+		.game-info p {
+			margin: 0;
+			font-size: 14px;
+			color: var(--gray-1);
+			line-height: 1.5;
+		}
+
+		/* 작은 태그 (#퍼즐 같은 것) */
+		.tags {
+			display: flex;
+			gap: 6px;
+			margin-top: 12px;
+		}
+
+		.tags span {
+			padding: 3px 8px;
+			border-radius: 4px;
+			background: #f2f3f5;
+			color: var(--gray-1);
+			font-size: 12px;
+		}
+
+		/* =========================================================
+		   9. 푸터
+		   ========================================================= */
+		.footer {
+			border-top: 1px solid var(--line);
+			background: #fff;
+			padding: 28px 0 36px;
+			font-size: 13px;
+			color: var(--gray-2);
+		}
+
+		.footer-links {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 18px;
+			margin-bottom: 10px;
+			color: var(--gray-1);
+			font-weight: 600;
+		}
+
+		.footer p {
+			margin: 4px 0;
+		}
+
+		/* =========================================================
+		   10. 반응형 (화면 폭에 따라 배치 바꾸기)
+		   ========================================================= */
+		/* 태블릿 (1000px 이하) : 오른쪽 칸을 본문 아래로 내림 */
+		@media (max-width: 1000px) {
+			.layout {
+				grid-template-columns: 1fr;
+			}
+
+			/* 오른쪽 칸 안의 카드들을 2열로 펼침 */
+			.side {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+			}
+
+			/* 로그인 박스는 맨 위로 올려서 먼저 보이게 */
+			.side {
+				order: -1;
+			}
+		}
+
+		/* 휴대폰 (700px 이하) : 전부 1열 */
+		@media (max-width: 700px) {
+			.header .inner {
+				height: auto;
+				flex-wrap: wrap;          /* 검색창을 다음 줄로 */
+				padding-top: 12px;
+				padding-bottom: 12px;
+				gap: 12px;
+			}
+
+			.header-user {
+				margin-left: auto;        /* 로그인 버튼을 오른쪽 끝으로 */
+			}
+
+			.search {
+				order: 3;                 /* 로고, 로그인 다음에 검색창 */
+				flex-basis: 100%;
+				max-width: none;
+			}
+
+			.two,
+			.side,
+			.game-cards,
+			.rank-grid {
+				grid-template-columns: 1fr;
+			}
+
+			/* 랭킹 2열 → 1열이니까 위에서 아래로 그냥 나열 */
+			.rank-grid {
+				grid-auto-flow: row;
+				grid-template-rows: none;
+			}
+
+			.hot {
+				padding: 24px;
+				min-height: 220px;
+			}
+
+			.hot-title {
+				max-width: none;
+				font-size: 24px;
+			}
+
+			.hot-deco {
+				opacity: .35;             /* 좁은 화면에선 장식을 흐리게 깔아 둠 */
+				right: 10px;
+			}
+
+			.inner {
+				padding: 0 16px;
+			}
+		}
+
+		/* "동작 줄이기"를 켠 사용자에게는 애니메이션 끄기 */
+		@media (prefers-reduced-motion: reduce) {
+			.rank-slide.on {
+				animation: none;
+			}
+		}
+	</style>
+</head>
+
+<body>
+
+	<!-- =====================================================
+	     1. 헤더 : 로고 / 검색창 / 로그인
+	     ===================================================== -->
+	<header class="header">
+		<div class="inner">
+			<!-- 로고 : 누르면 메인으로 -->
+			<a class="logo" th:href="@{/main}">
+				<span class="logo-mark">▶</span>메인
+			</a>
+
+			<!-- 검색창 : 게시글 목록으로 검색어(keyword)를 GET 방식으로 보냄
+			     → /board/list?keyword=검색어
+			     ※ BoardController에 검색 기능이 없으면 그냥 전체 목록이 나옴 -->
+			<form class="search" th:action="@{/board/list}" method="get" role="search">
+				<input type="search" name="keyword" placeholder="게시글을 검색해 보세요" aria-label="게시글 검색">
+				<button type="submit" aria-label="검색">🔍</button>
+			</form>
+
+			<!-- 오른쪽 : 로그인 상태에 따라 다르게 보여 줌 -->
+			<div class="header-user">
+				<!-- 비로그인 : session에 loginMember가 없을 때 -->
+				<th:block th:if="${session.loginMember == null}">
+					<a th:href="@{/member/join}">회원가입</a>
+					<a class="btn-sm" th:href="@{/member/login}">로그인</a>
+				</th:block>
+				<!-- 로그인 : MemberController가 넣어 둔 loginMember의 이름 표시 -->
+				<th:block th:if="${session.loginMember != null}">
+					<span><b th:text="${session.loginMember.memberName}">이름</b> 님</span>
+					<a class="btn-sm line" th:href="@{/member/logout}">로그아웃</a>
+				</th:block>
+			</div>
+		</div>
+	</header>
+
+	<!-- =====================================================
+	     2. 탭 메뉴 (배치도의 "게시글 / 미니게임 / 마이페이지")
+	     - 메인 화면이니까 "홈"에 on 클래스 → 밑줄 표시
+	     ===================================================== -->
+	<nav class="tabs">
+		<div class="inner">
+			<a class="on" th:href="@{/main}">홈</a>
+			<a th:href="@{/board/list}">게시글</a>
+			<a th:href="@{/game}">미니게임</a>
+			<a th:href="@{/game/rank(type='tetris')}">랭킹</a>
+			<a th:href="@{/mypage}">마이페이지</a>
+		</div>
+	</nav>
+
+	<!-- =====================================================
+	     3. 본문 2단 : 왼쪽(.col) + 오른쪽(.side)
+	     ===================================================== -->
+	<div class="inner layout">
+
+		<!-- ================= 왼쪽 칸 ================= -->
+		<main class="col">
+
+			<!-- ---------- 화제의 글 배너 ----------
+			     컨트롤러가 hotPost를 넘겨주면 그 글을 보여 주고,
+			     없으면(null) 사이트 소개를 대신 보여 줌 → 배너가 비지 않음 -->
+			<section class="hot" th:if="${hotPost != null}">
+				<span class="hot-badge">🔥 지금 화제의 글</span>
+				<h2 class="hot-title" th:text="${hotPost.boardTitle}">화제의 글 제목</h2>
+				<div class="hot-meta">
+					<span th:text="${hotPost.memberLoginId}">작성자</span> ·
+					조회 <span th:text="${hotPost.boardHit}">0</span> ·
+					좋아요 <span th:text="${hotPost.likeCount}">0</span>
+				</div>
+				<a class="hot-btn" th:href="@{/board/detail/{id}(id=${hotPost.boardId})}">바로 보기 ›</a>
+				<!-- 오른쪽 장식 : i 6개로 T 블록 (x는 빈 칸) -->
+				<div class="hot-deco" aria-hidden="true"><i></i><i></i><i></i><i class="x"></i><i></i><i class="x"></i></div>
+			</section>
+
+			<section class="hot" th:unless="${hotPost != null}">
+				<span class="hot-badge">🎮 미니게임 × 커뮤니티</span>
+				<h2 class="hot-title">오늘도 한 판, 랭킹 1위에 도전하세요</h2>
+				<div class="hot-meta">숫자 맞추기 · 반응속도 테스트 · 테트리스</div>
+				<a class="hot-btn" th:href="@{/game}">미니게임 하러 가기 ›</a>
+				<div class="hot-deco" aria-hidden="true"><i></i><i></i><i></i><i class="x"></i><i></i><i class="x"></i></div>
+			</section>
+
+			<!-- ---------- 최신글 + 인기글 (2칸 나란히) ---------- -->
+			<div class="two">
+
+				<!-- 최신글 : MainController의 latestList (5개) -->
+				<section class="card">
+					<div class="card-head">
+						<h2 class="card-title">최신글</h2>
+						<a class="more" th:href="@{/board/list}">더보기 ›</a>
+					</div>
+					<!-- 글이 있을 때 -->
+					<ul class="list" th:if="${!#lists.isEmpty(latestList)}">
+						<li th:each="b : ${latestList}">
+							<a class="ttl" th:href="@{/board/detail/{id}(id=${b.boardId})}" th:text="${b.boardTitle}">게시글 제목</a>
+							<span class="meta" th:text="${b.memberLoginId}">작성자</span>
+							<!-- 날짜 "2026-12-07 ..." 에서 5~10번째 글자 = "12-07" 만 잘라서 표시 -->
+							<span class="meta"
+								th:text="${b.boardDate != null and #strings.length(b.boardDate) >= 10 ? #strings.substring(b.boardDate, 5, 10) : b.boardDate}">12-07</span>
+						</li>
+					</ul>
+					<!-- 글이 없을 때 -->
+					<p class="empty" th:if="${#lists.isEmpty(latestList)}">
+						아직 게시글이 없어요.<br><a th:href="@{/board/write}">첫 글 쓰기 ›</a>
+					</p>
+				</section>
+
+				<!-- 인기글 : MainController의 popularList (좋아요 많은 순 5개) -->
+				<section class="card">
+					<div class="card-head">
+						<h2 class="card-title">인기글</h2>
+						<a class="more" th:href="@{/board/list}">더보기 ›</a>
+					</div>
+					<ul class="list" th:if="${!#lists.isEmpty(popularList)}">
+						<!-- stat.count : 1부터 시작하는 순번 → 순위 숫자로 사용 -->
+						<li th:each="b, stat : ${popularList}">
+							<!-- 1~3위만 top 클래스 → 초록색 -->
+							<span class="num" th:classappend="${stat.count <= 3} ? 'top'" th:text="${stat.count}">1</span>
+							<a class="ttl" th:href="@{/board/detail/{id}(id=${b.boardId})}" th:text="${b.boardTitle}">게시글 제목</a>
+							<span class="heart" th:text="|♥ ${b.likeCount}|">♥ 0</span>
+						</li>
+					</ul>
+					<p class="empty" th:if="${#lists.isEmpty(popularList)}">아직 게시글이 없어요.</p>
+				</section>
+			</div>
+
+			<!-- ---------- 랭킹 ----------
+			     rankMap = { tetris: [...], number: [...], reaction: [...] }
+			     게임마다 .rank-slide 하나씩 만들고, JS가 20초마다 다음 것을 보여 줌 -->
+			<section class="card" id="rankBox">
+				<div class="card-head">
+					<h2 class="card-title">🏆 게임 랭킹</h2>
+					<!-- 더보기 주소는 JS가 현재 보이는 게임으로 바꿔 줌 -->
+					<a class="more" id="rankMore" th:href="@{/game/rank(type='tetris')}">전체 순위 ›</a>
+				</div>
+
+				<!-- 게임 선택 탭 : rankMap의 key(tetris 등)로 games에서 한글 이름을 꺼냄 -->
+				<div class="game-tabs" role="tablist">
+					<button type="button" class="game-tab" th:each="entry, it : ${rankMap}"
+						th:classappend="${it.first} ? 'on'"
+						th:text="${games[entry.key]}">테트리스</button>
+				</div>
+
+				<!-- 게임별 순위 목록 : 첫 번째(it.first)만 처음에 보이게 on -->
+				<div class="rank-slide" th:each="entry, it : ${rankMap}"
+					th:classappend="${it.first} ? 'on'"
+					th:with="unit=${units[entry.key]}"
+					th:attr="data-more=@{/game/rank(type=${entry.key})}">
+					<ul class="list rank-grid" th:if="${!#lists.isEmpty(entry.value)}">
+						<li th:each="r, stat : ${entry.value}">
+							<span class="num" th:classappend="${stat.count <= 3} ? 'top'" th:text="${stat.count}">1</span>
+							<!-- 아이디 첫 글자를 동그라미 안에 -->
+							<span class="mini-avatar"
+								th:text="${#strings.isEmpty(r.memberLoginId) ? '?' : #strings.toUpperCase(#strings.substring(r.memberLoginId, 0, 1))}">A</span>
+							<span class="ttl" th:text="${r.memberLoginId}">아이디</span>
+							<!-- 1234 → 1,234 + 단위(점/회/ms) -->
+							<span class="score" th:text="${#numbers.formatInteger(r.score, 1, 'COMMA') + unit}">0점</span>
+						</li>
+					</ul>
+					<p class="empty" th:if="${#lists.isEmpty(entry.value)}">
+						아직 기록이 없어요.<br><a th:href="@{|/game/${entry.key}|}">첫 기록 남기기 ›</a>
+					</p>
+				</div>
+			</section>
+		</main>
+
+		<!-- ================= 오른쪽 칸 ================= -->
+		<aside class="col side">
+
+			<!-- ---------- 로그인 박스 ---------- -->
+			<section class="card login-box">
+				<!-- 비로그인 -->
+				<th:block th:if="${session.loginMember == null}">
+					<p>로그인하고 기록을 남겨<br>랭킹에 이름을 올려 보세요!</p>
+					<a class="btn-login" th:href="@{/member/login}">로그인</a>
+					<div class="login-sub">
+						<a th:href="@{/member/join}">회원가입</a>
+						<a th:href="@{/game}">미니게임 둘러보기</a>
+					</div>
+				</th:block>
+
+				<!-- 로그인 : 이름 첫 글자 원 + 이름 + 아이디 -->
+				<th:block th:if="${session.loginMember != null}">
+					<div class="profile">
+						<div class="avatar"
+							th:text="${#strings.isEmpty(session.loginMember.memberName) ? '?' : #strings.substring(session.loginMember.memberName, 0, 1)}">홍</div>
+						<div>
+							<b th:text="|${session.loginMember.memberName} 님|">이름 님</b>
+							<span th:text="|@${session.loginMember.memberLoginId}|">@아이디</span>
+						</div>
+					</div>
+					<div class="btn-row">
+						<a th:href="@{/mypage}">마이페이지</a>
+						<a th:href="@{/member/logout}">로그아웃</a>
+					</div>
+				</th:block>
+			</section>
+
+			<!-- ---------- 내 게임 점수 ----------
+			     로그인했을 때만 컨트롤러가 myRecords를 넘겨줌 -->
+			<section class="card">
+				<div class="card-head">
+					<h2 class="card-title">내 게임 점수</h2>
+					<a class="more" th:href="@{/mypage}">마이페이지 ›</a>
+				</div>
+
+				<th:block th:if="${session.loginMember != null}">
+					<ul class="list" th:if="${!#lists.isEmpty(myRecords)}">
+						<li th:each="m : ${myRecords}">
+							<!-- gameType(tetris) → games 맵에서 "테트리스" -->
+							<span class="game-name" th:text="${games[m.gameType]}">게임</span>
+							<!-- 최고 점수 + 단위 -->
+							<a class="ttl" th:href="@{|/game/${m.gameType}|}"
+								th:text="${#numbers.formatInteger(m.score, 1, 'COMMA') + units[m.gameType]}">0점</a>
+							<!-- 내 순위 -->
+							<span class="rank-pill" th:text="|${m.myRank}위|">1위</span>
+						</li>
+					</ul>
+					<p class="empty" th:if="${#lists.isEmpty(myRecords)}">
+						아직 기록이 없어요.<br><a th:href="@{/game}">게임하러 가기 ›</a>
+					</p>
+				</th:block>
+
+				<p class="empty" th:if="${session.loginMember == null}">
+					로그인하면 내 기록과 순위를<br>볼 수 있어요.
+				</p>
+			</section>
+
+			<!-- ---------- 바로가기 (아이콘 버튼 4개) ---------- -->
+			<section class="card">
+				<div class="card-head">
+					<h2 class="card-title">바로가기</h2>
+				</div>
+				<div class="shortcut">
+					<a th:href="@{/board/write}"><span>✏️</span>글쓰기</a>
+					<a th:href="@{/board/list}"><span>📋</span>게시판</a>
+					<a th:href="@{/game/rank(type='tetris')}"><span>🏆</span>랭킹</a>
+					<a th:href="@{/mypage}"><span>👤</span>마이페이지</a>
+				</div>
+			</section>
+		</aside>
+	</div>
+
+	<!-- =====================================================
+	     4. 미니게임 바로가기 (가로 전체, 게임 카드 3개)
+	     - thumb 안의 이모지를 나중에 <img>로 바꾸면 실제 캡처 화면이 됨
+	     ===================================================== -->
+	<section class="inner games-sec">
+		<h2 class="sec-title">미니게임 바로가기</h2>
+		<div class="game-cards">
+			<a class="game-card" th:href="@{/game/number}">
+				<div class="thumb t-number"><span>🔢</span></div>
+				<div class="game-info">
+					<h3>숫자 맞추기</h3>
+					<p>숨겨진 숫자를 가장 적은 횟수로 맞혀 보세요.</p>
+					<div class="tags"><span>#추리</span><span>#적을수록좋음</span></div>
+				</div>
+			</a>
+			<a class="game-card" th:href="@{/game/reaction}">
+				<div class="thumb t-reaction"><span>⚡</span></div>
+				<div class="game-info">
+					<h3>반응속도 테스트</h3>
+					<p>색이 바뀌는 순간, 누구보다 빠르게 클릭!</p>
+					<div class="tags"><span>#순발력</span><span>#ms</span></div>
+				</div>
+			</a>
+			<a class="game-card" th:href="@{/game/tetris}">
+				<div class="thumb t-tetris"><span>🧱</span></div>
+				<div class="game-info">
+					<h3>테트리스</h3>
+					<p>줄을 지우고 레벨을 올려 최고 점수에 도전하세요.</p>
+					<div class="tags"><span>#퍼즐</span><span>#홀드</span></div>
+				</div>
+			</a>
+		</div>
+	</section>
+
+	<!-- =====================================================
+	     5. 푸터
+	     ===================================================== -->
+	<footer class="footer">
+		<div class="inner">
+			<div class="footer-links">
+				<a th:href="@{/board/list}">게시판</a>
+				<a th:href="@{/game}">미니게임</a>
+				<a th:href="@{/game/rank(type='tetris')}">랭킹</a>
+				<a th:href="@{/mypage}">마이페이지</a>
+			</div>
+			<p>프로젝트</p>
+		</div>
+	</footer>
+
+	<script>
+		// =========================================================
+		// 랭킹 자동 전환
+		// - 20초마다 테트리스 → 숫자맞추기 → 반응속도 → 테트리스 … 반복
+		// - 탭을 누르면 그 게임으로 바로 이동하고, 20초를 처음부터 다시 셈
+		// - 랭킹 박스에 마우스를 올리면 멈춤 (읽는 도중 바뀌지 않게)
+		// - 즉시 실행 함수 (() => { ... })() 로 감싸서 변수 이름이 다른 JS와 겹치지 않게 함
+		// =========================================================
+		(() => {
+			const box = document.getElementById('rankBox');
+			if (!box) return;                                   // 랭킹 박스가 없으면 아무것도 안 함
+
+			const slides = box.querySelectorAll('.rank-slide');  // 게임별 순위 목록들
+			const tabs = box.querySelectorAll('.game-tab');      // 게임 선택 탭들
+			const more = document.getElementById('rankMore');    // "전체 순위 ›" 링크
+			if (slides.length === 0) return;
+
+			const INTERVAL = 20000;   // 20초 (밀리초 단위)
+			let idx = 0;              // 지금 보이는 게임 번호
+			let timer = null;         // setInterval 번호 (멈출 때 필요)
+
+			// i번째 게임을 보여 주는 함수
+			function show(i) {
+				// 1) 지금 것 숨기기
+				slides[idx].classList.remove('on');
+				tabs[idx].classList.remove('on');
+				// 2) 번호 바꾸기 : 마지막 다음은 0번으로 (3개면 0→1→2→0…)
+				idx = (i + slides.length) % slides.length;
+				// 3) 새것 보이기
+				slides[idx].classList.add('on');
+				tabs[idx].classList.add('on');
+				// 4) "전체 순위 ›" 주소도 지금 게임의 랭킹 페이지로
+				if (more && slides[idx].dataset.more) more.href = slides[idx].dataset.more;
+			}
+
+			// 자동 전환 시작 (이미 돌고 있으면 끄고 새로 시작 → 시간 초기화)
+			function start() {
+				stop();
+				if (slides.length > 1) timer = setInterval(() => show(idx + 1), INTERVAL);
+			}
+
+			// 자동 전환 멈춤
+			function stop() {
+				clearInterval(timer);
+			}
+
+			// 탭 클릭 → 그 게임으로 이동 + 시간 다시 셈
+			tabs.forEach((tab, i) => tab.addEventListener('click', () => {
+				show(i);
+				start();
+			}));
+
+			// 마우스 올리면 멈추고, 빠지면 다시 시작
+			box.addEventListener('mouseenter', stop);
+			box.addEventListener('mouseleave', start);
+
+			start();   // 페이지 열리자마자 시작
+		})();
+	</script>
+</body>
+
+</html>

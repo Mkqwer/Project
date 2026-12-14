@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>반응속도 테스트</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/game.css}">
+</head>
+<body th:attr="data-login=${session.loginMember != null}">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<div class="game-wrap">
+    <div class="game-top">
+        <div>
+            <h2>⚡ 반응속도 테스트</h2>
+            <p class="game-desc">빨간 화면이 초록색으로 바뀌면 바로 클릭! 5회 평균이 기록됩니다.</p>
+        </div>
+        <div class="my-best" th:if="${session.loginMember != null}">
+            내 최고 기록: <b id="my-best" th:text="${myBest != null ? myBest : '-'}">-</b> ms
+        </div>
+    </div>
+
+    <div class="pad ready" id="pad">
+        <h3 id="pad-title"></h3>
+        <p id="pad-sub"></p>
+    </div>
+
+    <p style="margin-top:12px">진행: <b id="round">0 / 5</b></p>
+    <ul class="records" id="records"></ul>
+
+    <div class="save-box" id="save-box" hidden>
+        <button type="button" class="btn-game" id="btn-save">기록 저장</button>
+        <div class="save-msg" id="save-msg"></div>
+    </div>
+
+    <p style="margin-top:20px"><a th:href="@{/game}">← 미니게임 목록</a> · <a th:href="@{/game/rank(type='reaction')}">랭킹 보기</a></p>
+</div>
+
+<script th:src="@{/js/game-common.js}"></script>
+<script th:src="@{/js/reaction.js}"></script>
+</body>
+</html>

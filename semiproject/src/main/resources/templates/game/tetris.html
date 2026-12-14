@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>테트리스</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/game.css}">
+</head>
+<body th:attr="data-login=${session.loginMember != null}">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<div class="game-wrap">
+    <div class="game-top">
+        <div>
+            <h2>🧱 테트리스</h2>
+            <p class="game-desc">줄을 채워서 지우세요. 한 번에 여러 줄을 지울수록 점수가 커집니다.</p>
+        </div>
+        <div class="my-best" th:if="${session.loginMember != null}">
+            내 최고 기록: <b id="my-best" th:text="${myBest != null ? myBest : '-'}">-</b> 점
+        </div>
+    </div>
+
+    <div class="tetris-area">
+        <div class="board-wrap">
+            <canvas id="board"></canvas>
+            <div class="overlay" id="overlay">
+                <h3 id="overlay-title"></h3>
+                <p id="overlay-sub"></p>
+                <button type="button" class="btn-game" id="btn-start">게임 시작</button>
+            </div>
+        </div>
+
+        <div class="side">
+			<div class="panel">
+			    <span>HOLD</span>
+			    <canvas id="hold" width="120" height="96"></canvas>
+			</div>
+            <div class="panel">
+                <span>NEXT</span>
+                <canvas id="next" width="120" height="96"></canvas>
+            </div>
+            <div class="panel"><span>점수</span><b id="score">0</b></div>
+            <div class="panel"><span>지운 줄</span><b id="lines">0</b></div>
+            <div class="panel"><span>레벨</span><b id="level">1</b></div>
+            <div class="keys">
+                ← → : 이동<br>
+                ↑ : 회전<br>
+                ↓ : 한 칸 내리기<br>
+                Space : 바로 내리기<br>
+				P : 일시정지<br>
+				왼쪽 Shift : 홀드(블록 1개당 1번)
+            </div>
+        </div>
+    </div>
+
+    <div class="save-box" id="save-box" hidden>
+        <button type="button" class="btn-game" id="btn-save">기록 저장</button>
+        <div class="save-msg" id="save-msg"></div>
+    </div>
+
+    <p style="margin-top:20px"><a th:href="@{/game}">← 미니게임 목록</a> · <a th:href="@{/game/rank(type='tetris')}">랭킹 보기</a></p>
+</div>
+
+<script th:src="@{/js/game-common.js}"></script>
+<!-- (v=2) : 주소 뒤에 ?v=2가 붙어서 브라우저가 예전 tetris.js(캐시)를 쓰지 않고 새로 받음
+     tetris.js를 또 고치면 숫자만 3, 4 … 로 올리면 됨 -->
+<script th:src="@{/js/tetris.js(v=2)}"></script>
+</body>
+</html>

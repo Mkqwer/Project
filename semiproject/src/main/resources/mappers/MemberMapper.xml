@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+    
+<!-- namespace : 이 XML과 연결할 Mapper 인터페이스의 경로 -->
+<mapper namespace="com.example.semiproject.mapper.MemberMapper">
+	<!-- 회원 가입 -->
+	<insert id="insertMember">
+		INSERT INTO MEMBER(MEMBER_ID, MEMBER_LOGINID, MEMBER_NAME, MEMBER_EMAIL, MEMBER_PWD, MEMBER_PHONE)
+		VALUES(SEQ_MEMBER.NEXTVAL, #{memberLoginId}, #{memberName}, #{memberEmail}, #{memberPwd}, #{memberPhone})
+	</insert>
+	
+	<!-- 
+		아이디 중복 확인 
+		COUNT(*) : 조건에 맞는 행의 개수
+		아이디가 존재하면 1, 없으면 0이 반환됨
+	-->
+	<select id="countByLoginId" resultType="int">
+		SELECT COUNT(*)
+		FROM MEMBER
+		WHERE MEMBER_LOGINID = #{loginId}
+	</select>
+	
+	<!-- 로그인 : 전달받은 아이디와 비밀번호가 일치하는 회원 조회 
+		 두 조건이 모두 맞는 행이 없으면 MyBatis가 null을 반환
+		 -> Service에서 null 여부로 로그인 성공 및 실패를 판단
+	-->
+	<select id="selectByLoginIdAndPwd" resultType="com.example.semiproject.dto.MemberDTO">
+		SELECT MEMBER_ID,
+			   MEMBER_LOGINID,
+			   MEMBER_NAME,
+			   MEMBER_EMAIL,
+			   MEMBER_PHONE
+		FROM MEMBER
+		WHERE MEMBER_LOGINID = #{loginId}
+			AND MEMBER_PWD = #{pwd}
+	</select>
+	
+	
+	
+	
+	
+	
+	
+	
+</mapper>

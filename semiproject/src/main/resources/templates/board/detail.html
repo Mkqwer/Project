@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th = "http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>게시글 상세보기</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/board-detail.css}">
+</head>
+<body>
+
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<div class="container">
+
+    <!-- ===== 게시글 본문 ===== -->
+    <div class="board-detail">
+        <h2 th:text="${board.boardTitle}"></h2>
+
+        <div class="board-meta">
+            <span>작성자: <strong th:text="${board.memberLoginId}"></strong></span>
+            <span>날짜: <span th:text="${board.boardDate}"></span></span>
+            <span>조회수: <span th:text="${board.boardHit}"></span></span>
+            <span>좋아요: <span id="metaLikeCount" th:text="${board.likeCount}"></span></span>
+        </div>
+
+        <div class="board-content" th:text="${board.boardContent}"></div>
+
+		<!-- 좋아요 버튼 -->
+		<!-- liked : 내가 누른 상태면 true (BoardController.detail에서 전달)
+		     data-board-id / data-login : like.js에서 읽어 쓰는 값 -->
+		<div class="like-area">
+		    <button type="button" id="likeBtn" class="like-btn"
+		            th:classappend="${liked} ? 'liked'"
+		            th:attr="data-board-id=${board.boardId}, data-login=${loginMemberId != null}">
+		        <span id="likeIcon" th:text="${liked} ? '♥' : '♡'">♡</span>
+		        좋아요 <span id="likeCount" th:text="${board.likeCount}">0</span>
+		    </button>
+		    <p id="likeMsg" class="like-msg"></p>
+		</div>
+		
+        <!-- 수정·삭제 버튼 — 작성자 본인이 로그인한 경우에만 표시 -->
+		<!-- BoardController에서 전달한 loginMemberId와 게시글의 memberId비교 -->
+        <div class="board-actions" 
+			th:if="${loginMemberId != null and loginMemberId == board.memberId}">
+            <a th:href="@{/board/update/{id}(id=${board.boardId})}" class="btn btn-secondary">수정</a>
+			<form th:action="@{/board/delete/{id}(id=${board.boardId})}"
+				  method="post" style="display: inline;"
+				  onsubmit="return confirm('정말 삭제하시겠습니까?\n달린 댓글도 모두 삭제됩니다.')">
+            <button type="submit" class="btn btn-danger">
+                    삭제</button>
+			</form>
+        </div>
+
+        
+    </div>
+
+    <!-- ===== 댓글 영역 ===== -->
+	<!-- commentList - BoardController.detail()에서 Model에 담아 전달 -->
+    <div class="comment-section">
+        <h3>댓글 <span id="commentCount" th:text="${#lists.size(commentList)}"></span>개</h3>
+
+        <div id="commentList">
+            <!-- 댓글 반복 출력 commentList안에 있는 CommentDTO들을 출력 -->
+            <div th:each="comment : ${commentList}"
+				 class="comment-item" 
+				 th:id="'comment-'+ ${comment.commentId}">
+                <span class="comment-author" th:text="${comment.memberLoginId}"></span>
+                <span class="comment-content" th:text="${comment.commentContent}"></span>
+                <span class="comment-date" th:text="${comment.commentDate}"></span>
+				<!-- 댓글 작성자 본인에게만 삭제 버튼 표시 -->
+                <button th:if="${loginMemberId != null and loginMemberId == comment.memberId}"
+						class="btn btn-sm btn-danger"
+                        th:onclick="|deleteComment('${comment.commentId}')|">삭제</button>
+            </div>
+
+        </div>
+
+        <!-- 댓글 작성 폼 — 로그인 상태에서만 표시 -->
+        <div class="comment-form" th:if="${loginMemberId != null}">
+			<form id="commentForm" class="comment-form" onsubmit="return false">
+				<!-- 댓글을 작성할 게시글 번호, 작성자 번호, 아이디는 화면에는 숨기되,
+					 같이 추가되는 정보들 -->
+				<input type="hidden" id="boardId" th:value="${board.boardId}">			
+				<input type="hidden" id="loginMemberId" th:value="${loginMemberId}">
+				<input type="hidden" id="loginMemberLoginId" th:value="${session.loginMember.memberLoginId}">			
+            	<textarea id="commentContent" rows="3"
+                	      placeholder="댓글을 입력하세요 (최대 500자)"
+                    	  maxlength="500">
+				</textarea>
+			
+				<a th:href="@{/board/list}" class="btn">목록으로</a>
+            	<button class="btn btn-primary" onclick="submitComment()">댓글 등록</button>
+			</form>			
+        </div>
+
+        <!-- 비로그인 상태일 때 표시 (위 comment-form 대신) -->
+        <div class="login-required" th:unless="${loginMemberId != null}">
+            <a th:href="@{/member/login}">로그인</a> 후 댓글을 작성할 수 있습니다.
+        </div>
+        
+    </div>
+
+</div>
+
+<script th:src="@{/js/comment.js}"></script>
+<script th:src="@{/js/like.js}"></script>
+
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+

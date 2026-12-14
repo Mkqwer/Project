@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <!-- 휴대폰에서 화면 폭에 맞춰 보이게 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>점프 러너</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/game.css}">
+</head>
+<!-- data-login : game-common.js가 로그인 여부(기록 저장 버튼 표시)를 판단할 때 사용 -->
+<body th:attr="data-login=${session.loginMember != null}">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<div class="game-wrap">
+    <!-- ① 제목 + 내 최고 기록 -->
+    <div class="game-top">
+        <div>
+            <h2>🏃 점프 러너</h2>
+            <p class="game-desc">새싹이가 달려요! 상자는 점프로, 드론은 숙여서 피하세요. 오래 달릴수록 빨라집니다.</p>
+        </div>
+        <div class="my-best" th:if="${session.loginMember != null}">
+            내 최고 기록: <b id="my-best" th:text="${myBest != null ? myBest : '-'}">-</b> m
+        </div>
+    </div>
+
+    <!-- ② 게임 화면 : canvas 위에 시작/게임오버 안내(overlay)를 겹침 -->
+    <div class="runner-wrap">
+        <canvas id="runner"></canvas>
+        <div class="overlay" id="overlay">
+            <h3 id="overlay-title"></h3>
+            <p id="overlay-sub"></p>
+            <button type="button" class="btn-game" id="btn-start">게임 시작</button>
+        </div>
+    </div>
+
+    <!-- ③ 휴대폰용 버튼 (터치 화면에서만 보임, game.css) -->
+    <div class="touch-pad">
+        <button type="button" id="btn-duck">⬇ 숙이기</button>
+        <button type="button" id="btn-jump">⬆ 점프</button>
+    </div>
+
+    <!-- ④ 점수판 -->
+    <div class="runner-hud">
+        <div class="panel" id="score-panel"><span>거리</span><b><em id="score">0</em> m</b></div>
+        <div class="panel"><span>속도 단계</span><b id="level">1</b></div>
+        <div class="keys">
+            Space · ↑ : 점프 (길게 누르면 더 높이)<br>
+            ↓ : 숙이기<br>
+            P : 일시정지
+        </div>
+    </div>
+
+    <!-- ⑤ 기록 저장 (게임 오버 때 game-common.js가 보여 줌) -->
+    <div class="save-box" id="save-box" hidden>
+        <button type="button" class="btn-game" id="btn-save">기록 저장</button>
+        <div class="save-msg" id="save-msg"></div>
+    </div>
+
+    <p style="margin-top:20px"><a th:href="@{/game}">← 미니게임 목록</a> · <a th:href="@{/game/rank(type='runner')}">랭킹 보기</a></p>
+</div>
+
+<script th:src="@{/js/game-common.js}"></script>
+<!-- v=4 : 바뀐 runner.js를 브라우저가 예전 캐시 대신 새로 받게 함 -->
+<script th:src="@{/js/runner.js(v=4)}"></script>
+</body>
+</html>

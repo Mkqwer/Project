@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<!-- 휴대폰에서 화면 폭에 맞춰 보이게 하는 설정 -->
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>마이페이지</title>
+	<!-- 메인 화면과 같은 글꼴 (인터넷이 안 되면 맑은 고딕) -->
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+	<link rel="stylesheet" th:href="@{/css/common.css}">
+	<style>
+		/* =========================================================
+		   0. 색 변수 : 메인 화면 / common.css 와 같은 값
+		   - common.css 에도 있지만, 혹시 예전 common.css 를 쓰고 있어도
+		     이 화면 색이 깨지지 않도록 여기에도 한 번 더 적어 둠
+		   ========================================================= */
+		:root {
+			--green: #03c75a;        /* 강조색 */
+			--green-dark: #02a84c;   /* 마우스 올렸을 때 */
+			--green-soft: #e8f9ef;   /* 연한 초록 배경 */
+			--red: #f04452;          /* 좋아요 하트 */
+			--ink: #1e1e23;          /* 기본 글자 */
+			--gray-1: #505055;       /* 보조 글자 */
+			--gray-2: #929294;       /* 흐린 글자 */
+			--line: #ebebeb;         /* 테두리 */
+			--line-2: #f2f2f2;       /* 목록 줄 사이 */
+			--page: #f5f6f7;         /* 페이지 바탕 */
+			--hover: #f7f8f9;        /* 마우스 올린 줄 */
+		}
+
+		body {
+			font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+			background: var(--page);
+			color: var(--ink);
+			letter-spacing: -0.2px;
+		}
+
+		a {
+			color: inherit;
+			text-decoration: none;
+		}
+
+		/* =========================================================
+		   1. 위쪽 초록 배경 띠
+		   - 참고 화면(스팀 프로필)의 "프로필 배경" 자리
+		   - 아래 카드들이 이 띠 위에 반쯤 걸쳐 올라가서 프로필 페이지 느낌을 냄
+		   ========================================================= */
+		.mp-hero {
+			height: 180px;
+			background:
+				radial-gradient(circle at 80% 30%, rgba(255, 255, 255, .25), transparent 40%),
+				radial-gradient(rgba(255, 255, 255, .18) 1px, transparent 1px) 0 0 / 22px 22px,   /* 점 무늬 */
+				linear-gradient(120deg, #0a8f6a 0%, #03c75a 55%, #4fd6a8 100%);
+		}
+
+		/* 전체 틀 : 가운데 정렬, 위로 120px 끌어올려 초록 띠에 겹치게 */
+		.mp-wrap {
+			max-width: 1200px;
+			margin: -120px auto 48px;
+			padding: 0 20px;
+		}
+
+		/* =========================================================
+		   2. 배치도대로 3열
+		   [프로필 220px] [내 정보 + 내가 쓴 게시글] [내 게임 점수 340px]
+		   [메인으로 이동] [내가 쓴 댓글 | 누른 좋아요] [  (게임 점수 계속)  ]
+		   ========================================================= */
+		.mp-grid {
+			display: grid;
+			grid-template-columns: 220px minmax(0, 1fr) 340px;   /* minmax(0,…) : 긴 제목 때문에 칸이 넓어지는 것 방지 */
+			grid-template-rows: auto 1fr;
+			gap: 20px;
+			align-items: start;
+		}
+
+		/* 공통 카드 : 흰 배경 + 얇은 테두리 + 둥근 모서리 */
+		.card {
+			background: #fff;
+			border: 1px solid var(--line);
+			border-radius: 12px;
+			overflow: hidden;   /* 머리 띠가 둥근 모서리를 따라 잘리게 */
+		}
+
+		/* 카드 머리 띠 : 스팀의 "최근 활동 ……… 지난 2주 동안 4.4시간" 줄
+		   왼쪽 제목, 오른쪽 요약 숫자 */
+		.card-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding: 14px 20px;
+			background: linear-gradient(90deg, var(--green-soft), #fff 80%);
+			border-bottom: 1px solid var(--line);
+		}
+
+		.card-head h3 {
+			margin: 0;
+			font-size: 16px;
+			font-weight: 800;
+			white-space: nowrap;
+		}
+
+		/* 제목 옆 큰 흐린 숫자 : 스팀의 "게임 97", "친구 157" 느낌 */
+		.card-head h3 .cnt {
+			margin-left: 6px;
+			font-size: 20px;
+			font-weight: 400;
+			color: var(--gray-2);
+		}
+
+		.card-head .side {
+			font-size: 13px;
+			color: var(--gray-1);
+			white-space: nowrap;
+		}
+
+		.card-body {
+			padding: 16px 20px;
+		}
+
+		/* =========================================================
+		   3. 프로필 칸 (왼쪽 위)
+		   ========================================================= */
+		.mp-profile {
+			grid-column: 1;
+			grid-row: 1;
+			text-align: center;
+			padding: 22px 18px 20px;
+		}
+
+		/* 프로필 이미지 자리 : 스팀처럼 네모 + 초록 테두리 액자
+		   (사진 업로드 기능이 생기면 여기 안에 <img> 를 넣으면 됨) */
+		.avatar {
+			width: 150px;
+			height: 150px;
+			margin: 0 auto 14px;
+			border-radius: 14px;
+			display: grid;
+			place-items: center;
+			background: linear-gradient(135deg, #20c997, #03c75a);
+			color: #fff;
+			font-size: 64px;
+			font-weight: 800;
+			border: 4px solid #fff;
+			box-shadow: 0 0 0 2px var(--green), 0 8px 20px rgba(3, 199, 90, .25);
+		}
+
+		.mp-name {
+			font-size: 20px;
+			font-weight: 800;
+		}
+
+		.mp-id {
+			margin-top: 2px;
+			font-size: 14px;
+			color: var(--gray-2);
+		}
+
+		/* 활동 숫자 3칸 : 게시글 / 댓글 / 좋아요 (스팀의 "레벨" 동그라미 느낌) */
+		.mp-stats {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 6px;
+			margin-top: 18px;
+			padding-top: 16px;
+			border-top: 1px solid var(--line);
+		}
+
+		.mp-stats b {
+			display: grid;
+			place-items: center;
+			width: 40px;
+			height: 40px;
+			margin: 0 auto 6px;
+			border-radius: 50%;
+			border: 2px solid var(--green);
+			color: var(--green-dark);
+			font-size: 15px;
+		}
+
+		.mp-stats span {
+			font-size: 12px;
+			color: var(--gray-1);
+		}
+
+		/* =========================================================
+		   4. 내 정보 + 내가 쓴 게시글 (가운데 위)
+		   ========================================================= */
+		.mp-info {
+			grid-column: 2;
+			grid-row: 1;
+		}
+
+		/* 이름 / 아이디 / 이메일 / 전화번호 : 2열 표 */
+		.info-table {
+			display: grid;
+			grid-template-columns: 90px 1fr;
+			row-gap: 10px;
+			margin: 0;
+			font-size: 14px;
+		}
+
+		.info-table dt {
+			color: var(--gray-2);
+		}
+
+		.info-table dd {
+			margin: 0;
+			font-weight: 700;
+			overflow-wrap: anywhere;   /* 긴 이메일이 칸을 넘지 않게 */
+		}
+
+		/* 게시글 목록 */
+		.post-list {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.post-list li {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 12px 20px;
+			border-bottom: 1px solid var(--line-2);
+		}
+
+		.post-list li:hover {
+			background: var(--hover);
+		}
+
+		/* 제목 : 길면 … */
+		.post-list .ttl {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: 15px;
+		}
+
+		.post-list a.ttl:hover {
+			text-decoration: underline;
+		}
+
+		/* 오른쪽 작은 정보 (조회 / 좋아요 / 날짜) */
+		.post-list .meta {
+			flex: none;
+			font-size: 13px;
+			color: var(--gray-2);
+			white-space: nowrap;
+		}
+
+		.post-list .meta.like {
+			color: var(--red);
+			font-weight: 700;
+		}
+
+		/* 페이지 번호 : 동그란 버튼, 현재 페이지는 초록 */
+		.pager {
+			display: flex;
+			justify-content: center;
+			flex-wrap: wrap;
+			gap: 4px;
+			padding: 14px 20px 18px;
+		}
+
+		.pager a,
+		.pager span {
+			min-width: 32px;
+			height: 32px;
+			padding: 0 8px;
+			display: inline-grid;
+			place-items: center;
+			border-radius: 999px;
+			font-size: 14px;
+			color: var(--gray-1);
+		}
+
+		.pager a:hover {
+			background: var(--hover);
+		}
+
+		.pager .current {
+			background: var(--green);
+			color: #fff;
+			font-weight: 800;
+		}
+
+		.pager .disabled {
+			color: #d5d7da;
+		}
+
+		/* =========================================================
+		   5. 내가 쓴 댓글 | 누른 좋아요 (가운데 아래, 세로줄로 반반)
+		   ========================================================= */
+		.mp-bottom {
+			grid-column: 2;
+			grid-row: 2;
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+
+		/* 가운데 세로 구분선 */
+		.mp-bottom>section+section {
+			border-left: 1px solid var(--line);
+		}
+
+		/* 목록이 길면 칸 안에서만 스크롤 (페이지 전체가 길어지지 않게) */
+		.scroll {
+			max-height: 300px;
+			overflow-y: auto;
+		}
+
+		/* 댓글 한 개 : 스팀 댓글처럼 "내용 + 날짜" 두 줄 */
+		.cmt-list,
+		.like-list {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.cmt-list li,
+		.like-list li {
+			border-bottom: 1px solid var(--line-2);
+		}
+
+		.cmt-list a,
+		.like-list a {
+			display: block;
+			padding: 12px 20px;
+		}
+
+		.cmt-list a:hover,
+		.like-list a:hover {
+			background: var(--hover);
+		}
+
+		/* 댓글 내용 : 최대 2줄까지만 보이고 나머지는 … */
+		.cmt-text {
+			font-size: 14px;
+			line-height: 1.5;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		.sub {
+			margin-top: 4px;
+			font-size: 12px;
+			color: var(--gray-2);
+		}
+
+		/* 좋아요한 글 제목 앞 빨간 하트 */
+		.like-title {
+			font-size: 14px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.like-title::before {
+			content: '♥';
+			margin-right: 6px;
+			color: var(--red);
+		}
+
+		/* =========================================================
+		   6. 내 게임 점수 (오른쪽, 위아래 2칸 차지)
+		   - 스팀 "최근 활동"의 게임 카드 모양 : 왼쪽 썸네일 + 이름 + 기록
+		   - 오른쪽 동그라미 숫자 = 순위 (스팀 친구 목록의 레벨 동그라미 느낌)
+		   ========================================================= */
+		.mp-scores {
+			grid-column: 3;
+			grid-row: 1 / 3;
+		}
+
+		.hint {
+			margin: 0;
+			padding: 12px 20px 4px;
+			font-size: 12px;
+			color: var(--gray-2);
+		}
+
+		.score-list {
+			list-style: none;
+			margin: 0;
+			padding: 8px 14px 14px;
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+		}
+
+		/* 게임 카드 한 줄 */
+		.score-card {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 10px;
+			border: 1px solid var(--line);
+			border-radius: 10px;
+			transition: border-color .15s, box-shadow .15s, transform .15s;
+		}
+
+		.score-card:hover {
+			border-color: var(--green);
+			box-shadow: 0 6px 16px rgba(3, 199, 90, .12);
+			transform: translateY(-2px);
+		}
+
+		/* 왼쪽 썸네일 : 게임마다 다른 색 (메인 화면 미니게임 카드와 같은 색) */
+		.thumb {
+			flex: none;
+			width: 64px;
+			height: 48px;
+			border-radius: 8px;
+			display: grid;
+			place-items: center;
+			font-size: 24px;
+			background: linear-gradient(135deg, #c9ccd0, #9aa0a6);   /* 기본(모르는 게임) */
+		}
+
+		.thumb.number {
+			background: linear-gradient(135deg, #6a8dff, #8e6bff);
+		}
+
+		.thumb.reaction {
+			background: linear-gradient(135deg, #ffb340, #ff6f61);
+		}
+
+		.thumb.tetris {
+			background: linear-gradient(135deg, #20c997, #0ca678);
+		}
+
+		.score-info {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.score-info b {
+			display: block;
+			font-size: 15px;
+		}
+
+		.score-info span {
+			font-size: 13px;
+			color: var(--gray-1);
+		}
+
+		/* 오른쪽 순위 동그라미 : 4위부터 회색, 1~3위 금은동 */
+		.rank-circle {
+			flex: none;
+			min-width: 42px;
+			height: 42px;
+			padding: 0 6px;
+			border-radius: 999px;
+			display: grid;
+			place-items: center;
+			border: 2px solid #d5d7da;
+			color: var(--gray-1);
+			font-size: 13px;
+			font-weight: 800;
+		}
+
+		.rank-circle.gold {
+			border-color: #f5b700;
+			background: #fff8e1;
+			color: #b38600;
+		}
+
+		.rank-circle.silver {
+			border-color: #a9b2bd;
+			background: #f3f5f7;
+			color: #6b7480;
+		}
+
+		.rank-circle.bronze {
+			border-color: #d99560;
+			background: #fdf1e8;
+			color: #a8622e;
+		}
+
+		/* 목록이 비었을 때 안내 */
+		.empty {
+			margin: 0;
+			padding: 28px 20px;
+			text-align: center;
+			font-size: 14px;
+			color: var(--gray-2);
+			line-height: 1.7;
+		}
+
+		.empty a {
+			color: var(--green);
+			font-weight: 700;
+		}
+
+		/* =========================================================
+		   7. 메인으로 이동 (왼쪽 아래)
+		   ========================================================= */
+		.mp-back {
+			grid-column: 1;
+			grid-row: 2;
+			align-self: end;          /* 칸의 맨 아래로 */
+			font-size: 14px;
+			font-weight: 700;
+			color: var(--gray-2);
+		}
+
+		.mp-back:hover {
+			color: var(--green);
+		}
+
+		/* =========================================================
+		   8. 반응형
+		   ========================================================= */
+		/* 태블릿 : 프로필 + 게임 점수를 왼쪽 한 줄로 묶고, 가운데 칸을 넓게 */
+		@media (max-width: 1100px) {
+			.mp-grid {
+				grid-template-columns: 220px minmax(0, 1fr);
+			}
+
+			.mp-scores {
+				grid-column: 1 / -1;
+				grid-row: 3;
+			}
+
+			.mp-back {
+				grid-row: 4;
+			}
+		}
+
+		/* 휴대폰 : 전부 1열로 위에서부터 차례대로 */
+		@media (max-width: 760px) {
+			.mp-grid {
+				grid-template-columns: minmax(0, 1fr);
+			}
+
+			.mp-profile,
+			.mp-info,
+			.mp-bottom,
+			.mp-scores,
+			.mp-back {
+				grid-column: 1;
+				grid-row: auto;
+			}
+
+			.mp-bottom {
+				grid-template-columns: 1fr;
+			}
+
+			/* 세로줄 대신 가로줄로 구분 */
+			.mp-bottom>section+section {
+				border-left: none;
+				border-top: 1px solid var(--line);
+			}
+
+			.mp-wrap {
+				padding: 0 16px;
+			}
+
+			/* 좁으면 게시글 날짜 숨겨서 제목 공간 확보 */
+			.post-list .meta.date {
+				display: none;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<!-- 위쪽 초록 배경 띠 (장식) -->
+	<div class="mp-hero" aria-hidden="true"></div>
+
+	<div class="mp-wrap">
+		<div class="mp-grid">
+
+			<!-- =================================================
+			     ① 프로필 (왼쪽 위)
+			     ================================================= -->
+			<div class="card mp-profile">
+				<!-- 이름 첫 글자 (프로필 사진 기능을 만들면 여기를 <img>로 교체) -->
+				<div class="avatar"
+					th:text="${#strings.isEmpty(member.memberName) ? '?' : #strings.substring(member.memberName, 0, 1)}">홍</div>
+				<div class="mp-name" th:text="${member.memberName}">이름</div>
+				<div class="mp-id" th:text="|@${member.memberLoginId}|">@아이디</div>
+
+				<!-- 활동 숫자 : 게시글은 전체 개수(boardCount), 댓글/좋아요는 목록 크기 -->
+				<div class="mp-stats">
+					<div><b th:text="${boardCount}">0</b><span>게시글</span></div>
+					<div><b th:text="${#lists.size(myComments)}">0</b><span>댓글</span></div>
+					<div><b th:text="${#lists.size(myLikes)}">0</b><span>좋아요</span></div>
+				</div>
+			</div>
+
+			<!-- =================================================
+			     ② 내 정보 + 내가 쓴 게시글 (가운데 위)
+			     ================================================= -->
+			<div class="card mp-info">
+				<div class="card-head">
+					<h3>👤 내 정보</h3>
+				</div>
+				<div class="card-body">
+					<dl class="info-table">
+						<dt>이름</dt>
+						<dd th:text="${member.memberName}">이름</dd>
+						<dt>아이디</dt>
+						<dd th:text="${member.memberLoginId}">아이디</dd>
+						<dt>이메일</dt>
+						<dd th:text="${member.memberEmail}">이메일</dd>
+						<dt>전화번호</dt>
+						<!-- 전화번호는 선택 항목이라 비어 있으면 "-" -->
+						<dd th:text="${#strings.isEmpty(member.memberPhone) ? '-' : member.memberPhone}">전화번호</dd>
+					</dl>
+				</div>
+
+				<!-- id="posts" : 페이지 번호를 누르면 이 위치로 바로 스크롤되도록 -->
+				<div class="card-head" id="posts">
+					<h3>📝 내가 쓴 게시글<span class="cnt" th:text="${boardCount}">0</span></h3>
+					<!-- 오른쪽 요약 : 현재 페이지 / 전체 페이지 -->
+					<span class="side" th:text="|${currentPage} / ${totalPages} 페이지|">1 / 1 페이지</span>
+				</div>
+
+				<!-- 게시글 목록 : 컨트롤러가 현재 페이지의 10개만 넘겨줌 -->
+				<ul class="post-list" th:if="${!#lists.isEmpty(myBoards)}">
+					<li th:each="b : ${myBoards}">
+						<a class="ttl" th:href="@{/board/detail/{id}(id=${b.boardId})}" th:text="${b.boardTitle}">제목</a>
+						<span class="meta" th:text="|조회 ${b.boardHit}|">조회 0</span>
+						<span class="meta like" th:text="|♥ ${b.likeCount}|">♥ 0</span>
+						<span class="meta date" th:text="${b.boardDate}">2026-12-08</span>
+					</li>
+				</ul>
+				<p class="empty" th:if="${#lists.isEmpty(myBoards)}">
+					작성한 게시글이 없습니다.<br><a th:href="@{/board/write}">첫 글 쓰기 ›</a>
+				</p>
+
+				<!-- 페이지 번호 : 게시글이 10개를 넘어 2페이지 이상일 때만 표시
+				     base = "/mypage" 주소 (@{} 로 만들어야 프로젝트 경로가 바뀌어도 안전)
+				     → |${base}?page=2#posts| = /mypage?page=2#posts
+				        (#posts : 페이지 이동 후 게시글 목록 위치로 바로 스크롤) -->
+				<div class="pager" th:if="${totalPages > 1}" th:with="base=@{/mypage}">
+					<!-- 이전 : 1페이지면 누를 수 없게 회색 -->
+					<a th:if="${currentPage > 1}" th:href="|${base}?page=${currentPage - 1}#posts|">‹</a>
+					<span th:unless="${currentPage > 1}" class="disabled">‹</span>
+
+					<!-- 번호 : startPage ~ endPage (최대 5개씩) -->
+					<th:block th:each="p : ${#numbers.sequence(startPage, endPage)}">
+						<span th:if="${p == currentPage}" class="current" th:text="${p}">1</span>
+						<a th:unless="${p == currentPage}" th:href="|${base}?page=${p}#posts|" th:text="${p}">2</a>
+					</th:block>
+
+					<!-- 다음 : 마지막 페이지면 회색 -->
+					<a th:if="${currentPage < totalPages}" th:href="|${base}?page=${currentPage + 1}#posts|">›</a>
+					<span th:unless="${currentPage < totalPages}" class="disabled">›</span>
+				</div>
+			</div>
+
+			<!-- =================================================
+			     ③ 내가 쓴 댓글 | 누른 좋아요 (가운데 아래)
+			     ================================================= -->
+			<div class="card mp-bottom">
+				<section>
+					<div class="card-head">
+						<h3>💬 내가 쓴 댓글<span class="cnt" th:text="${#lists.size(myComments)}">0</span></h3>
+					</div>
+					<div class="scroll">
+						<ul class="cmt-list" th:if="${!#lists.isEmpty(myComments)}">
+							<!-- 누르면 그 댓글이 달린 게시글로 이동 -->
+							<li th:each="c : ${myComments}">
+								<a th:href="@{/board/detail/{id}(id=${c.boardId})}">
+									<div class="cmt-text" th:text="${c.commentContent}">댓글 내용</div>
+									<div class="sub" th:text="${c.commentDate}">2026-12-08</div>
+								</a>
+							</li>
+						</ul>
+						<p class="empty" th:if="${#lists.isEmpty(myComments)}">작성한 댓글이 없습니다.</p>
+					</div>
+				</section>
+
+				<section>
+					<div class="card-head">
+						<h3>❤️ 누른 좋아요<span class="cnt" th:text="${#lists.size(myLikes)}">0</span></h3>
+					</div>
+					<div class="scroll">
+						<ul class="like-list" th:if="${!#lists.isEmpty(myLikes)}">
+							<li th:each="l : ${myLikes}">
+								<!-- 주의 : (id=...) 는 소문자 id 여야 {id} 자리에 들어감 -->
+								<a th:href="@{/board/detail/{id}(id=${l.boardId})}">
+									<div class="like-title" th:text="${l.boardTitle}">제목</div>
+									<div class="sub" th:text="|${l.memberLoginId} · ${l.boardDate}|">작성자 · 날짜</div>
+								</a>
+							</li>
+						</ul>
+						<p class="empty" th:if="${#lists.isEmpty(myLikes)}">좋아요한 글이 없습니다.</p>
+					</div>
+				</section>
+			</div>
+
+			<!-- =================================================
+			     ④ 내 게임 점수 (오른쪽)
+			     ================================================= -->
+			<div class="card mp-scores">
+				<div class="card-head">
+					<h3>🎮 내 게임 점수<span class="cnt" th:text="${#lists.size(myScores)}">0</span></h3>
+					<a class="side" th:href="@{/game}">게임하러 가기 ›</a>
+				</div>
+				<p class="hint">게임 종류 상관없이 순위가 높은 순</p>
+
+				<ul class="score-list" th:if="${!#lists.isEmpty(myScores)}">
+					<li th:each="s : ${myScores}">
+						<!-- 누르면 그 게임의 전체 랭킹 페이지로 -->
+						<a class="score-card" th:href="@{/game/rank(type=${s.gameType})}">
+							<!-- 썸네일 : 클래스 이름을 게임 종류(tetris 등)로 붙여서 게임마다 색이 다름 -->
+							<span class="thumb" th:classappend="${s.gameType}"
+								th:text="${s.gameType == 'tetris' ? '🧱' : (s.gameType == 'reaction' ? '⚡' : (s.gameType == 'number' ? '🔢' : '🎮'))}">🎮</span>
+							<span class="score-info">
+								<!-- games : 게임 이름 맵, units : 단위 맵 (컨트롤러에서 전달) -->
+								<b th:text="${games[s.gameType] != null ? games[s.gameType] : s.gameType}">게임</b>
+								<span th:text="|최고 기록 ${#numbers.formatInteger(s.score, 1, 'COMMA')}${units[s.gameType]}|">최고 기록 0점</span>
+							</span>
+							<!-- 순위 동그라미 : 1~3위는 금/은/동 -->
+							<span class="rank-circle"
+								th:classappend="${s.myRank == 1 ? 'gold' : (s.myRank == 2 ? 'silver' : (s.myRank == 3 ? 'bronze' : ''))}"
+								th:text="|${s.myRank}위|">1위</span>
+						</a>
+					</li>
+				</ul>
+				<p class="empty" th:if="${#lists.isEmpty(myScores)}">
+					아직 게임 기록이 없습니다.<br><a th:href="@{/game}">게임하러 가기 ›</a>
+				</p>
+			</div>
+
+			<!-- =================================================
+			     ⑤ 메인으로 이동 (왼쪽 아래)
+			     ================================================= -->
+			<a class="mp-back" th:href="@{/main}">← 메인화면으로 이동</a>
+		</div>
+	</div>
+</body>
+
+</html>

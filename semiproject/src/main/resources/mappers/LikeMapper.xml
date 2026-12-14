@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+    
+<mapper namespace="com.example.semiproject.mapper.LikeMapper">
+	
+	<!-- 좋아요 눌렀는지 여부 -->
+	<select id="countMyLike" resultType="int">
+		SELECT COUNT(*)
+		FROM BOARD_LIKE
+		WHERE BOARD_ID = #{boardId}
+			  AND MEMBER_ID = #{memberId}
+	</select>
+	
+	<!-- 좋아요 추가 -->
+	<insert id="insertLike">
+		INSERT INTO BOARD_LIKE(LIKE_ID, BOARD_ID, MEMBER_ID)
+		VALUES(SEQ_LIKE.NEXTVAL, #{boardId}, #{memberId})
+	</insert>
+	
+	<!-- 좋아요 취소 -->
+	<delete id="deleteLike">
+		DELETE FROM BOARD_LIKE
+		WHERE BOARD_ID = #{boardId}
+			AND MEMBER_ID = #{memberId}
+	</delete>
+	
+	<!-- 게시글 전체 좋아요 -->
+	<select id="countByBoardLike" resultType="int">
+		SELECT COUNT(*)
+		FROM BOARD_LIKE
+		WHERE BOARD_ID = #{boardId}
+	</select>
+	
+	<!-- 마이페이지 -->
+	<select id="selectMyLikes" resultType="com.example.semiproject.dto.BoardDTO">
+		SELECT b.BOARD_ID,
+			   b.BOARD_TITLE,
+			   b.BOARD_HIT,
+			   TO_CHAR(b.BOARD_DATE, 'YYYY-MM-DD') AS BOARD_DATE,
+			   m.MEMBER_LOGINID
+		FROM BOARD_LIKE l
+		JOIN BOARD b ON l.BOARD_ID = b.BOARD_ID
+		JOIN MEMBER m ON b.MEMBER_ID = m.MEMBER_ID
+		WHERE l.MEMBER_ID = #{memberId}
+		ORDER BY l.LIKE_DATE DESC, l.LIKE_ID DESC
+	</select>
+</mapper>
