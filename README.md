@@ -57,15 +57,6 @@
 
 <br>
 
-## 🖥 화면
-| 메인 | 게시글 상세 |
-|---|---|
-| ![메인](docs/main.png) | ![상세](docs/detail.png) |
-| **미니게임** | **랭킹** |
-| ![게임](docs/game.png) | ![랭킹](docs/rank.png) |
-
-<br>
-
 ## 🗂 ERD
 ```mermaid
 erDiagram
