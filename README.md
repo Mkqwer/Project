@@ -110,7 +110,6 @@ erDiagram
 <br>
 
 ## 🏗 프로젝트 구조
-![프로젝트 구조](docs/프로젝트_구조_마인드맵.png)
 
 ```
 src/main/java/com/example/semiproject
